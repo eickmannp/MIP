@@ -6,7 +6,8 @@
 #        by construction minerals: use the groups; plan 5.6)
 #      - agricultural land with and without pasture (cropland only = robustness)
 #      - official VA and residual VA, side by side
-#      - Brazilian pasture: original and corrected (plan 5.1)
+#      - gases separately (CO2 fossil, CH4, N2O)
+#      - Brazilian cattle: original (main) and corrected (sensitivity; plan 5.1)
 #   2. footprints and TiVA by origin x destination: F = q^ L Y
 #   3. balances Mercosur <-> EU and VA/resource ratios (rule A)
 #   4. resource and VA content of bilateral gross exports, by
@@ -40,28 +41,30 @@ idx <- list(material   = 1:367,      # all material extraction
             mat_fos    = 358:367,    # IRP group: fossil fuels
             land_agri  = 373:375,    # temporary crops, permanent crops, pasture
             land_crop  = 373:374,    # cropland only (robustness: no pasture allocation issues)
-            ghg        = 3169,       # GHG total EDGAR, without land-use change
-            employment = 368:369)    # employment by sex (sum), exploratory
+            ghg        = 3169,       # GHG total EDGAR (GWP100 AR5), without land-use change
+            co2_fos    = 2147,       # CO2 fossil, total
+            ch4        = 2366,       # CH4, total
+            n2o        = 2293)       # N2O, total
+# Employment (rows 368-369) is out of the paper: the GLORIA sector split
+# does not match IBGE (plan 5.6).
 
-labels$QT[c(1, 367, 368:369, 373:375, 3169), ]   # names and units: check
-labels$QT[c(328, 329, 343, 344, 357, 358), 3]     # borders of the IRP groups: check
+labels$QT[c(1, 367, 373:375, 2147, 2293, 2366, 3169), ]   # names and units: check
+labels$QT[c(328, 329, 343, 344, 357, 358), 3]             # borders of the IRP groups: check
 sapply(idx, function(i) paste(unique(labels$QT[i, ncol(labels$QT)]), collapse = " / "))  # one unit per block?
 
-R <- rbind(material   = colSums(QT[idx$material, ]),
-           mat_bio    = colSums(QT[idx$mat_bio, ]),
-           mat_met    = colSums(QT[idx$mat_met, ]),
-           mat_nmm    = colSums(QT[idx$mat_nmm, ]),
-           mat_fos    = colSums(QT[idx$mat_fos, ]),
-           land_agri  = colSums(QT[idx$land_agri, ]),
-           land_crop  = colSums(QT[idx$land_crop, ]),
-           ghg        = QT[idx$ghg, ],
-           employment = colSums(QT[idx$employment, ]))
+R <- t(sapply(idx, function(i) colSums(QT[i, , drop = FALSE])))   # indicators x 19,680
+stopifnot(abs(colSums(R[c("mat_bio", "mat_met", "mat_nmm", "mat_fos"), ]) - R["material", ]) <=
+            1e-6 * pmax(R["material", ], 1))           # the 4 groups add up to the total
 
-# -- 1b. Brazilian pasture: corrected version (plan 5.1) ---------
+# -- 1b. Brazilian cattle: corrected version (sensitivity; plan 5.1, 9) --
 # In GLORIA 2019 Brazilian cattle sells almost nothing to the meat
-# industry, so pasture never reaches exported beef. Correction in the
-# satellite only (A and L untouched): pasture of BRA cattle is moved to
-# BRA beef meat and dairy products, in proportion to their output (x).
+# industry, so what is extracted and emitted to raise the animals never
+# reaches exported beef. Correction in the satellite only (A and L
+# untouched), one rule fixed before looking at results and applied to the
+# whole satellite column of BRA cattle (pasture, grazed biomass, CH4, N2O,
+# everything else): it is moved to BRA beef meat and dairy products, in
+# proportion to their output (x). Main results = GLORIA as published;
+# the "_corr" rows are the sensitivity.
 sec_cattle <- grep("cattle", sectors, ignore.case = TRUE, value = TRUE)
 sec_beef   <- grep("beef",   sectors, ignore.case = TRUE, value = TRUE)
 sec_dairy  <- grep("dairy",  sectors, ignore.case = TRUE, value = TRUE)
@@ -71,25 +74,26 @@ stopifnot(length(sec_cattle) == 1, length(sec_beef) == 1, length(sec_dairy) == 1
 j_cat   <- pos("BRA", sec_cattle)
 j_beef  <- pos("BRA", sec_beef)
 j_dairy <- pos("BRA", sec_dairy)
-row_pasture <- 375
-moved       <- QT[row_pasture, j_cat]
-share_beef  <- x[j_beef] / (x[j_beef] + x[j_dairy])
+share_beef <- x[j_beef] / (x[j_beef] + x[j_dairy])
 
-land_corr          <- R["land_agri", ]
-land_corr[j_cat]   <- land_corr[j_cat]   - moved
-land_corr[j_beef]  <- land_corr[j_beef]  + moved * share_beef
-land_corr[j_dairy] <- land_corr[j_dairy] + moved * (1 - share_beef)
-stopifnot(abs(sum(land_corr) - sum(R["land_agri", ])) <= 1e-9 * sum(R["land_agri", ]))
+move_cattle <- function(v) {               # v: one indicator, 19,680 values
+  m <- v[j_cat]
+  v[j_beef]  <- v[j_beef]  + m * share_beef
+  v[j_dairy] <- v[j_dairy] + m * (1 - share_beef)
+  v[j_cat]   <- 0
+  v
+}
+corr_rows <- c("material", "mat_bio", "land_agri", "ghg", "ch4", "n2o")
+R_corr <- t(apply(R[corr_rows, , drop = FALSE], 1, move_cattle))
+rownames(R_corr) <- paste0(corr_rows, "_corr")
+stopifnot(abs(rowSums(R_corr) - rowSums(R[corr_rows, ])) <= 1e-9 * rowSums(R[corr_rows, ]))
+R <- rbind(R, R_corr)
 
-R <- rbind(R[c("material", "mat_bio", "mat_met", "mat_nmm", "mat_fos", "land_agri"), ],
-           land_agri_corr = land_corr,
-           R[c("land_crop", "ghg", "employment"), ])
-stopifnot(abs(colSums(R[c("mat_bio", "mat_met", "mat_nmm", "mat_fos"), ]) - R["material", ]) <=
-            1e-6 * pmax(R["material", ], 1))           # the 4 groups add up to the total
-
-c(pasture_moved = moved,
-  share_of_BRA_pasture = moved / sum(QT[row_pasture, labels$IO[, 1] == "BRA"]),
-  share_to_beef = share_beef)
+# What was moved, and how big it is within Brazil
+bra <- labels$IO[, 1] == "BRA"
+data.frame(moved = R[corr_rows, j_cat],
+           share_of_BRA = R[corr_rows, j_cat] / rowSums(R[corr_rows, bra]))
+share_beef   # beef vs dairy split by output value: check the order of magnitude (plan 9, item 2)
 
 # -- 1c. Intensities and VA coefficients ---------------------------
 q <- sweep(R, 2, x_inv, "*")                    # resource per thousand US$ of output
@@ -139,8 +143,8 @@ round(colSums(TV$va_off) / colSums(Y) - 1, 4)
 res_names <- rownames(q)
 balances <- data.frame(
   indicator = res_names,
-  unit      = sapply(c(idx, land_agri_corr = list(idx$land_agri))[res_names],
-                     function(i) labels$QT[i[1], ncol(labels$QT)]),
+  unit      = sapply(res_names, function(r)
+    labels$QT[idx[[sub("_corr$", "", r)]][1], ncol(labels$QT)]),
   M_to_EU   = sapply(res_names, function(r) F[[r]]["Mercosur", "EU"]),
   EU_to_M   = sapply(res_names, function(r) F[[r]]["EU", "Mercosur"]))
 balances$balance <- balances$M_to_EU - balances$EU_to_M      # > 0: Mercosur net exporter
@@ -164,7 +168,7 @@ ratios
 # q^ L e with exports as exogenous demand and the global L (Magacho,
 # Espagne & Godin 2024). Rule A: resource and VA of the exporting bloc
 # ("own"); what comes from other countries is reported apart ("third").
-QV <- rbind(q, V)                                            # 12 x 19,680
+QV <- rbind(q, V)                                            # indicators x 19,680
 
 content <- function(own, e) {
   m_own   <- QV[, own,  drop = FALSE] %*% L[own,  own]       # own-bloc multipliers
@@ -211,7 +215,7 @@ if (save_results03) {
   saveRDS(list(idx = idx, F = F, TV = TV, balances = balances, va_flows = va_flows,
                ratios = ratios, exp_M = exp_M, exp_E = exp_E, third_share = third_share,
                by_ctr_M = by_ctr_M,
-               pasture = c(moved = moved, share_beef = share_beef)),
+               cattle = list(moved = R[corr_rows, j_cat], share_beef = share_beef)),
           paste0(out.path, "03_results_2019.rds"))
   write.csv(balances, paste0(out.path, "03_balances_2019.csv"), row.names = FALSE)
   write.csv(ratios,   paste0(out.path, "03_ratios_2019.csv"),   row.names = FALSE)
