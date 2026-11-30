@@ -14,10 +14,10 @@ library(data.table)
 library(readxl)
 
 Sys.setenv(
-  AWS_S3_ENDPOINT = "",
-  AWS_ACCESS_KEY_ID = "",
-  AWS_SECRET_ACCESS_KEY = "",
-  AWS_SESSION_TOKEN = "-"
+  AWS_S3_ENDPOINT = "minio.lab.sspcloud.fr",
+  AWS_ACCESS_KEY_ID = "P1JABSTKC4AMMQ3SR2RU",
+  AWS_SECRET_ACCESS_KEY = "Dwmy90qMEHk1Sn1GoeqF4PsFbjIS7UBd6L5jySak",
+  AWS_SESSION_TOKEN = "eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJhY2Nlc3NLZXkiOiJQMUpBQlNUS0M0QU1NUTNTUjJSVSIsImF1ZCI6Im1pbmlvLWRhdGFub2RlIiwiYXV0aF90aW1lIjoxNzk0ODY0OTExLCJhenAiOiJvbnl4aWEiLCJlbWFpbCI6InRhdXNjaGxAYWZkLmZyIiwiZW1haWxfdmVyaWZpZWQiOnRydWUsImV4cCI6MTc5NjY3NTEwMSwiZmFtaWx5X25hbWUiOiJUYXVzY2giLCJnaXZlbl9uYW1lIjoiTHVjYSIsImdyb3VwcyI6WyJVU0VSX09OWVhJQSIsImVzdGVlbSJdLCJpYXQiOjE3OTYwNzAyOTksImlzcyI6Imh0dHBzOi8vYXV0aC5sYWIuc3NwY2xvdWQuZnIvYXV0aC9yZWFsbXMvc3NwY2xvdWQiLCJqdGkiOiJvbnJ0cnQ6ZjEzOGViZWUtMjAzOS1lODY2LTkxNDctMWZmOTFhMWIyNGEwIiwibG9jYWxlIjoiZnIiLCJuYW1lIjoiTHVjYSBUYXVzY2giLCJvbnl4aWEtdXNlcm5hbWUiOiJ0YXVzY2giLCJwb2xpY3kiOiJzdHNvbmx5LHN0c29ubHkyIiwicHJlZmVycmVkX3VzZXJuYW1lIjoidGF1c2NoIiwic2NvcGUiOiJvcGVuaWQgcHJvZmlsZSBlbWFpbCByZXNvdXJjZTptaW5pbyIsInNpZCI6ImE2NEVaU2JvVEFmdjdEX1Rrc2d1c0JoeiIsInN1YiI6IjJhMDI0NGQwLWJlYTktNDBkOC1hNzczLWQ0ZDZlMjAwM2EwZSIsInR5cCI6IkJlYXJlciJ9.7-sbLGIgEUNemjb4BbtrEZS018Y9W2qWXOeqzAenYrrmhMQWpNW7Jtmfjr-YZr7QMAjh0w57RsEEy5v0J1CsAA"
 )
 
 bucket      <- "projet-esteem"
@@ -36,7 +36,7 @@ IO <- as.matrix(read_s3(paste0(io.path, "IO_2019.rds")))   # intermediate use
 FD <- as.matrix(read_s3(paste0(io.path, "FD_2019.rds")))   # final demand
 VA <- as.matrix(read_s3(paste0(io.path, "VA_2019.rds")))   # value added
 QT <- as.matrix(read_s3(paste0(io.path, "QT_2019.rds")))   # satellite accounts
-X  <- as.vector(as.matrix(read_s3(paste0(io.path, "x_2019.rds"))))  # official output (check only)
+X  <- as.vector(as.matrix(read_s3(paste0(io.path, "x_2019.rds"))))  # GLORIA output: used as x in 02
 
 labels <- list()
 for (l in c("IO", "FD", "VA", "QT")) {
@@ -98,8 +98,7 @@ table(group_IO) / 120   # China 1, EU 27, Mercosur 4, Rest 131, USA 1
 # ---- 4. Gross exports by destination group ------------------------
 # Needed for the composition by exporting sector and for Part B
 # (q L e, exports as exogenous demand; Magacho, Espagne & Godin 2024).
-# Computed here, from the original flows, because script 02 removes IO
-# (and the adjusted A would change the flows of the adjusted columns).
+# Computed here, from the original flows, because script 02 removes IO.
 # exp_dest[i, g]: sales of region-sector i to group g, intermediate + final.
 grp  <- c("EU", "Mercosur", "China", "USA", "Rest")
 S_IO <- sapply(grp, function(g) as.numeric(group_IO == g))   # 19,680 x 5
