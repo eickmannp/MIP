@@ -9,20 +9,25 @@
 #   3. GWP used in the GHG total (AR5)
 #   4. Brazilian cattle and soy chains; pasture by sector in ARG, URY, BRA
 #      (plan 5.1)
-#   5. beef/dairy split of the cattle correction: value (rule) vs herd
-#   6. value added: iron ore and Brazil's totals, for the comparison with
+#   5. value added: iron ore and Brazil's totals, for the comparison with
 #      IBGE and OECD TiVA (plan 9, item 3)
-#   7. key numbers table
+#   6. key numbers table
+# These checks only document GLORIA's limitations; no data are changed
+# (plan, section 2).
 # Run in the same session, after 01, 02, 03 and 04 (needs labels, sectors,
 # group_IO, group_FD, FD, VA, QT, x, A, L from 01-02; R, q, V, x_inv, LY,
-# balances, ratios, third_share, exp_M, move_cattle, j_cat, j_beef, j_dairy,
-# share_beef, pos from 03; dec_tab, dec120, vs_M, vs_E from 04).
+# balances, ratios, third_share, exp_M, TV, pos from 03; dec_tab, dec120,
+# vs_M, vs_E from 04).
 # Money: thousand US$, 2019. Nothing here changes the results of 01-04.
 # ============================================================
 
 merc <- which(group_IO == "Mercosur"); eu <- which(group_IO == "EU")
 bra  <- labels$IO[, 1] == "BRA"; arg <- labels$IO[, 1] == "ARG"; ury <- labels$IO[, 1] == "URY"
-key  <- list()                                     # collects the key numbers (block 7)
+sec_cattle <- grep("cattle", sectors, ignore.case = TRUE, value = TRUE)
+sec_beef   <- grep("beef",   sectors, ignore.case = TRUE, value = TRUE)
+stopifnot(length(sec_cattle) == 1, length(sec_beef) == 1)
+j_cat <- pos("BRA", sec_cattle)
+key  <- list()                                     # collects the key numbers (block 6)
 add  <- function(name, value, unit, source) key[[length(key) + 1]] <<-
   data.frame(name = name, value = value, unit = unit, source = source)
 
@@ -86,13 +91,10 @@ add("N2O M->EU from crop sectors, share", sum(f_n2o[crops]) / sum(f_n2o), "share
 # GHG without N2O (GWP100 AR5 for N2O = 265)
 ghg_noN2O <- c(M_to_EU = balances["ghg", "M_to_EU"] - 265 * balances["n2o", "M_to_EU"],
                EU_to_M = balances["ghg", "EU_to_M"] - 265 * balances["n2o", "EU_to_M"])
-ghg_noN2O_corr <- balances["ghg_corr", "M_to_EU"] - 265 * balances["n2o_corr", "M_to_EU"]
-round(c(ghg_noN2O / 1e3, ratio = ghg_noN2O[[1]] / ghg_noN2O[[2]],
-        ratio_corr = ghg_noN2O_corr / ghg_noN2O[[2]]), 2)          # Mt CO2-eq
+round(c(ghg_noN2O / 1e3, ratio = ghg_noN2O[[1]] / ghg_noN2O[[2]]), 2)   # Mt CO2-eq
 add("GHG without N2O, M->EU", ghg_noN2O[["M_to_EU"]] / 1e3, "Mt CO2-eq", "05 block 2")
 add("GHG without N2O, EU->M", ghg_noN2O[["EU_to_M"]] / 1e3, "Mt CO2-eq", "05 block 2")
 add("GHG without N2O, ratio M->EU / EU->M", ghg_noN2O[[1]] / ghg_noN2O[[2]], "x", "05 block 2")
-add("GHG without N2O, ratio, cattle corrected", ghg_noN2O_corr / ghg_noN2O[[2]], "x", "05 block 2")
 va_ME <- TV$va_off["Mercosur", "EU"]; va_EM <- TV$va_off["EU", "Mercosur"]
 add("VA per t CO2-eq without N2O, EU over Mercosur",
     (va_EM / ghg_noN2O[["EU_to_M"]]) / (va_ME / ghg_noN2O[["M_to_EU"]]), "x", "05 block 2")
@@ -145,29 +147,13 @@ add("URY pasture in sheep and goats, share", QT[375, pos("URY", "Raising of shee
 add("BRA pasture in cattle, share", QT[375, j_cat] / sum(QT[375, bra]), "share", "05 block 4")
 
 
-# ---- 5. Beef/dairy split of the cattle correction ------------------
-# The rule splits by output value (share_beef, about 0.49); by herd it
-# would be about 0.8 for beef (IBGE, PPM 2019; plan 9, item 2). Only for
-# the size of the difference: the rule is not changed.
-land_ME <- function(v) sum((v * x_inv * LY[, "EU"])[merc])
-sb <- share_beef
-share_beef <- 0.8
-land_herd <- land_ME(move_cattle(R["land_agri", ]))
-share_beef <- sb                                    # back to the rule
-stopifnot(share_beef == sb)
-round(c(original = land_ME(R["land_agri", ]), value_rule = land_ME(R["land_agri_corr", ]),
-        herd_80 = land_herd) / 1e3, 1)              # Mha
-add("Land M->EU, cattle corrected with herd split 80/20", land_herd / 1e3, "Mha", "05 block 5")
-add("Land ratio M->EU / EU->M, herd split 80/20", land_herd / balances["land_agri", "EU_to_M"], "x", "05 block 5")
-
-
-# ---- 6. Value added: iron ore and Brazil's totals ------------------
+# ---- 5. Value added: iron ore and Brazil's totals ------------------
 j_iron <- pos("BRA", "Iron ores")
 round(c(output = x[j_iron], va_official = sum(VA[, j_iron]),
         va_residual = x[j_iron] * (1 - sum(A[, j_iron]))) / 1e6, 1)   # billion US$
-add("BRA iron ore: VA/output (official VA)", sum(VA[, j_iron]) / x[j_iron], "share", "05 block 6")
-add("BRA iron ore: output", x[j_iron] / 1e6, "bn US$", "05 block 6")
-add("BRA total VA", sum(VA[, bra]) / 1e6, "bn US$", "05 block 6")
+add("BRA iron ore: VA/output (official VA)", sum(VA[, j_iron]) / x[j_iron], "share", "05 block 5")
+add("BRA iron ore: output", x[j_iron] / 1e6, "bn US$", "05 block 5")
+add("BRA total VA", sum(VA[, bra]) / 1e6, "bn US$", "05 block 5")
 
 # Domestic VA in foreign final demand (like OECD TiVA FFD_DVA)
 dva_in <- function(ctr, fd_cols) {
@@ -181,16 +167,16 @@ round(dva, 1)
 ly_for <- as.vector(L %*% rowSums(FD[, fd_ctr != "BRA"]))
 metal  <- bra & labels$IO[, 3] %in% sectors[28:36]
 # Compare with OECD TiVA B07 (mining of metal ores, all of sectors 28-36), not with iron ore alone
-add("BRA metal ores VA in foreign final demand", sum((V["va_off", ] * ly_for)[metal]) / 1e6, "bn US$", "05 block 6")
-add("BRA iron ore VA in foreign final demand", V["va_off", j_iron] * ly_for[j_iron] / 1e6, "bn US$", "05 block 6")
-for (k in names(dva)) add(paste("DVA in foreign final demand,", k), dva[[k]], "bn US$", "05 block 6")
+add("BRA metal ores VA in foreign final demand", sum((V["va_off", ] * ly_for)[metal]) / 1e6, "bn US$", "05 block 5")
+add("BRA iron ore VA in foreign final demand", V["va_off", j_iron] * ly_for[j_iron] / 1e6, "bn US$", "05 block 5")
+for (k in names(dva)) add(paste("DVA in foreign final demand,", k), dva[[k]], "bn US$", "05 block 5")
 
 
-# ---- 7. Key numbers table ------------------------------------------
+# ---- 6. Key numbers table ------------------------------------------
 # Every number of the text, with the script that produces it. When writing,
 # cite from this file; at the end, check the text against it.
-for (r in c("material", "mat_bio", "mat_met", "land_agri", "land_agri_corr", "land_crop",
-            "ghg", "ghg_corr", "co2_fos", "ch4", "ch4_corr", "n2o")) {
+for (r in c("material", "mat_bio", "mat_met", "land_agri", "land_crop",
+            "ghg", "co2_fos", "ch4", "n2o")) {
   add(paste("Footprint M->EU,", r), balances[r, "M_to_EU"], balances[r, "unit"], "03 block 3")
   add(paste("Footprint EU->M,", r), balances[r, "EU_to_M"], balances[r, "unit"], "03 block 3")
   add(paste("Ratio M->EU / EU->M,", r), balances[r, "ratio"], "x", "03 block 3")
