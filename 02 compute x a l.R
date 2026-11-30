@@ -33,14 +33,14 @@ stopifnot(min(A) >= 0)
 # }
 
 
-A further limitation concerns the use of the 2019 table as our structural benchmark, which predates
-the reconfiguration of fossil trade flows that followed the 2022 energy crisis. Although the GLORIA
-release we employ extends beyond that year, the more recent tables are either extrapolated or remain
-distorted due to the effects of the COVID crisis. It is for these reasons that we choose to use 2019 as
-the year with the most reliable data. Consistently with this benchmark, the regional shocks are rationed
-using 2019 production shares.
-
-Tausch, L., Hadji-Lazaro, P., Modica Scala, A., & Santos Carneiro, G. (forthcoming). From transition risks to ecological-economic planning : Heterogeneous capital stranding cascades. Ecological Economics [Under Review].
+#A further limitation concerns the use of the 2019 table as our structural benchmark, which predates
+#the reconfiguration of fossil trade flows that followed the 2022 energy crisis. Although the GLORIA
+#release we employ extends beyond that year, the more recent tables are either extrapolated or remain
+#distorted due to the effects of the COVID crisis. It is for these reasons that we choose to use 2019 as
+#the year with the most reliable data. Consistently with this benchmark, the regional shocks are rationed
+#using 2019 production shares.
+#
+#Tausch, L., Hadji-Lazaro, P., Modica Scala, A., & Santos Carneiro, G. (forthcoming). From transition risks to ecological-economic planning : Heterogeneous capital stranding cascades. Ecological Economics [Under Review].
 
 
 #suggestion luca for grouping exports into different resource-technolgy intensive goods
