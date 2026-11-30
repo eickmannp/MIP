@@ -8,7 +8,8 @@
 #   2. composition of bilateral exports by group: gross exports, VA and
 #      resources embodied (own bloc, rule A)
 #   3. decomposition of the gap in VA per unit of resource (H3):
-#      composition effect + within-group effect (midpoint shift-share)
+#      composition effect + within-group effect (midpoint shift-share);
+#      3b. the same with the 120 sectors, and where the within effect comes from
 #   4. foreign inputs in bilateral exports (Marta's version): imported
 #      intermediates embodied in exports, direct and indirect, by origin
 #      (vertical specialisation, as in Costa, Castilho & Anyul 2017)
@@ -135,6 +136,36 @@ share_comp_res <- sapply(resources, function(r)
 round(share_comp_res, 3)                       # same, residual VA
 
 
+# -- 3b. Robustness: each of the 120 sectors as its own group ------
+# Upper bound for the composition effect at the detail GLORIA allows.
+# Sectors with an almost-zero weight on one side can inflate the within
+# effect (tiny denominators): read the flagged ones before trusting a
+# number (it happens for CH4, plan 5.6).
+exp_M$g_sector <- exp_M$sector; exp_E$g_sector <- exp_E$sector
+dec120 <- t(sapply(resources, function(r) decompose(r, "sector")$summary))
+round(dec120[, c("gap", "composition", "within", "residual", "share_composition")], 3)
+
+# Where the within-sector effect comes from: the sectors with the largest
+# contribution, their weights on each side and their VA per unit of
+# resource (r_M, r_EU)
+top_within <- function(r, n = 8) {
+  b <- decompose(r, "sector")$by_group
+  b$within_share <- b$within / sum(b$within)
+  b <- b[order(-abs(b$within)), ]
+  head(b[, c("group", "w_M", "w_EU", "r_M", "r_EU", "within", "within_share", "flagged")], n)
+}
+top_within("mat_bio")
+top_within("land_agri")
+top_within("mat_met")
+top_within("ch4")
+
+# What each bloc sells inside the agro-industry group (billion US$)
+agro <- grep("^6 ", unique(exp_M$g_kaio), value = TRUE)
+round(sort(tapply(exp_M$exports[exp_M$g_kaio == agro], exp_M$sector[exp_M$g_kaio == agro], sum),
+           decreasing = TRUE) / 1e6, 2)
+round(sort(tapply(exp_E$exports[exp_E$g_kaio == agro], exp_E$sector[exp_E$g_kaio == agro], sum),
+           decreasing = TRUE) / 1e6, 2)
+
 # ---- 4. Foreign inputs in bilateral exports (Marta's version) ------
 # Imported intermediates embodied in the exports of a bloc, by origin:
 #   direct   = inputs the exporting sector itself buys from outside the bloc
@@ -192,7 +223,7 @@ c(MRIO_third_VA_M_to_EU = sum(exp_M$va_off_third) / sum(exp_M$exports),
 
 # ---- 5. Save -----------------------------------------------------
 saveRDS(list(composition = comp_kaio, dec_kaio = dec_kaio, dec_tab = dec_tab,
-             share_comp = share_comp, share_comp_res = share_comp_res,
+             share_comp = share_comp, share_comp_res = share_comp_res, dec120 = dec120,
              vs_M = vs_M, vs_E = vs_E),
         paste0(out.path, "04_results_2019.rds"))
 write.csv(dec_tab, paste0(out.path, "04_decomposition_kaio_2019.csv"))
