@@ -126,11 +126,16 @@ add("ARG cattle: share of output sold to final demand", chain("ARG")[["to_final_
 
 i_soy <- pos("BRA", "Growing leguminous crops and oil seeds"); s <- sales(i_soy)
 crush <- labels$IO[, 3] == "Vegetable oils and fats"
+veg_prod <- labels$IO[, 3] == "Vegetable products"           # sector 48, food industry
 soy <- c(to_BRA_crushers = sum(s$inter[crush & bra]) / x[i_soy],
+         to_BRA_veg_products = sum(s$inter[veg_prod & bra]) / x[i_soy],
          to_CHN_crushers = sum(s$inter[crush & labels$IO[, 1] == "CHN"]) / x[i_soy],
          to_CHN_final_demand = sum(s$fd[fd_ctr == "CHN"]) / x[i_soy])
 round(soy, 3)
 add("BRA soy: share sold to BRA crushers", soy[["to_BRA_crushers"]], "share", "05 block 4")
+add("BRA soy: share sold to BRA vegetable products (sector 48)", soy[["to_BRA_veg_products"]], "share", "05 block 4")
+add("BRA soy: share sold to BRA processing (crushers + vegetable products)",
+    soy[["to_BRA_crushers"]] + soy[["to_BRA_veg_products"]], "share", "05 block 4")
 add("BRA soy: share sold to CHN crushers", soy[["to_CHN_crushers"]], "share", "05 block 4")
 add("BRA soy: share sold to CHN final demand", soy[["to_CHN_final_demand"]], "share", "05 block 4")
 
@@ -175,7 +180,9 @@ dva <- c(BRA_world = dva_in("BRA", fd_ctr != "BRA"),
 round(dva, 1)
 ly_for <- as.vector(L %*% rowSums(FD[, fd_ctr != "BRA"]))
 metal  <- bra & labels$IO[, 3] %in% sectors[28:36]
+# Compare with OECD TiVA B07 (mining of metal ores, all of sectors 28-36), not with iron ore alone
 add("BRA metal ores VA in foreign final demand", sum((V["va_off", ] * ly_for)[metal]) / 1e6, "bn US$", "05 block 6")
+add("BRA iron ore VA in foreign final demand", V["va_off", j_iron] * ly_for[j_iron] / 1e6, "bn US$", "05 block 6")
 for (k in names(dva)) add(paste("DVA in foreign final demand,", k), dva[[k]], "bn US$", "05 block 6")
 
 
