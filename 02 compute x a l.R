@@ -1,19 +1,23 @@
 # ============================================================
 # 02_compute_x_A_L.R
-# Output (x), technical coefficients (A), adjustment of the
-# problematic columns of A, and Leontief inverse (L).
+# Output (x), technical coefficients (A) and Leontief inverse (L),
+# with GLORIA's data as published: x is GLORIA's output vector, A = IO / x,
+# no adjustment of A (plan, section 2). Luca's suggestions are kept as
+# comments for reference; they are used only if L shows problems, and
+# only after talking to him (plan, section 9, item 1).
 # Run after 01. Peak memory: ~16 GB.
 # ============================================================
 
 
 # ---- 1. Output -------------------------------------------------
-x <- x_row                                        # use side (row sums)
+x <- X                                            # GLORIA's output (= row sums, rounded)
 stopifnot(all(labels$IO[x <= 0, 1] == "DYE"))     # x = 0 only for DYE (extinct region)
 x_inv <- ifelse(x > 0, 1 / x, 0)
 
 
 # ---- 2. Technical coefficients: a_ij = z_ij / x_j ----------------
 A <- sweep(IO, 2, x_inv, "*")
+io_colsum <- colSums(IO)                          # kept for block 6 (a vector, small)
 rm(IO); gc()
 stopifnot(min(A) >= 0)
 
@@ -53,32 +57,15 @@ stopifnot(min(A) >= 0)
 #                   rep("Basic Metals", times=12),"Manufacturing n.e.c", rep("Machinery & Equipment",times=6),"Manufacturing n.e.c",
 #                   rep("Utilities",times=7),"Trade",rep("Services",times=20))
 
-# ---- 3. Adjustment of columns summing to >= 1 (provisional) ------
-# Same logic as Luca's cell.value.adjustment: the whole column is rescaled
-# to the mean of the n.ref largest columns of the same sector (in other
-# countries) that are below colsum.max.
-colsum.max <- 1
-n.ref      <- 10
-
-colsum   <- colSums(A)
-to_adj   <- which(colsum >= colsum.max)
-adj_log  <- data.frame(ctr    = labels$IO[to_adj, 1],
-                       sector = labels$IO[to_adj, 3],
-                       group  = group_IO[to_adj],
-                       before = colsum[to_adj],
-                       after  = NA)
-
-for (k in seq_along(to_adj)) {
-  j      <- to_adj[k]
-  ref    <- colsum[labels$IO[, 3] == labels$IO[j, 3] & colsum < colsum.max]
-  target <- mean(head(sort(ref, decreasing = TRUE), n.ref))
-  A[, j] <- A[, j] * target / colsum[j]
-  adj_log$after[k] <- target
-}
-
-stopifnot(max(colSums(A)) < 1)
-table(adj_log$group)                                    # 18/11: 238 columns
-adj_log[adj_log$group %in% c("Mercosur", "EU"), ]
+# ---- 3. Columns of A that sum to 1 or more (no adjustment) ---------
+# Just a description: these columns imply zero or negative value added.
+# They are NOT changed. If L shows problems in block 4, see plan 9, item 1.
+colsum <- colSums(A)
+high   <- data.frame(ctr = labels$IO[, 1], sector = labels$IO[, 3], group = group_IO,
+                     colsum = colsum, output = x)[colsum >= 1, ]
+table(high$group)                                       # old version: 238 columns
+high[high$group %in% c("Mercosur", "EU"), ]
+summary(high$output / 1e3)                              # million US$: mostly tiny sectors?
 
 
 # ---- 4. Leontief inverse: L = (I - A)^-1 -------------------------
@@ -90,12 +77,16 @@ L <- solve(L)
 #L <- solve(I-A) #suggestion Luca
 gc()
 
-stopifnot(min(L) > -1e-8, min(diag(L)) > 1 - 1e-8)
+# Does L without adjustment behave? Look at these BEFORE the check below.
+# If any fails: stop here and bring the output (plan 9, item 1).
+c(min_L = min(L), n_negative = sum(L < -1e-8), min_diag = min(diag(L)), max_L = max(L))
 
-# Does L reproduce output from final demand? Exact except for sectors
-# linked to the adjusted columns; this shows how large the deviation is.
+# Does L reproduce output from final demand? Without adjustment it should
+# be exact up to the rounding of GLORIA's x (around 1e-5).
 x_L <- as.vector(L %*% rowSums(FD))
-quantile(abs(x_L - x) / pmax(x, 1), c(0.5, 0.9, 0.99))
+quantile(abs(x_L - x) / pmax(x, 1), c(0.5, 0.9, 0.99, 1))
+
+stopifnot(min(L) > -1e-8, min(diag(L)) > 1 - 1e-8)
 
 #VA <- ifelse(VA<0,0,VA) #VA has negative values, so if you face issues it can be because of this, try without but then turn this on if face issues
 #xin <- sapply(1:ncol(IO), function(i) {
@@ -112,9 +103,42 @@ out.path     <- "~/work/results/"
 if (save_results) {
   dir.create(out.path, recursive = TRUE, showWarnings = FALSE)
   saveRDS(x,       paste0(out.path, "x_2019.rds"))
-  saveRDS(adj_log, paste0(out.path, "adj_log_2019.rds"))
-  saveRDS(A,       paste0(out.path, "A_adj_2019.rds"))
+  saveRDS(A,       paste0(out.path, "A_2019.rds"))     # IO / x, not adjusted
+  # (the old files A_adj_2019.rds and adj_log_2019.rds can be deleted)
   saveRDS(L,       paste0(out.path, "L_2019.rds"))
   saveRDS(exp_dest, paste0(out.path, "exp_dest_2019.rds"))   # from script 01
   saveRDS(x_col,    paste0(out.path, "x_col_2019.rds"))      # input side, for robustness
+}
+
+
+# ---- 6. Optional: compare with the A in the bucket ---------------
+# Only a check, nothing is changed. Run once (30/11): in each column the
+# bucket A is IO divided by a constant, and that constant is
+# max(uses-side output, inputs-side output) in 99.96% of the columns that
+# differ (exceptions: tiny sectors in LUX and PRT). Plan 9, item 1.
+# Needs memory: L is removed here and reloaded from block 5's file.
+compare_bucket_A <- FALSE
+if (compare_bucket_A) {
+  rm(L); gc()                                         # L is saved; reloaded at the end
+  A_b <- as.matrix(read_s3(paste0(io.path, "A_2019.rds")))
+  stopifnot(dim(A_b) == dim(A))
+  col_diff <- numeric(ncol(A))                        # in chunks: no full difference matrix
+  for (s in seq(1, ncol(A), by = 2000)) {
+    j <- s:min(s + 1999, ncol(A))
+    col_diff[j] <- colSums(abs(A_b[, j] - A[, j]))
+  }
+  colsum_b <- colSums(A_b)
+  differs  <- which(col_diff > 1e-6 * pmax(colsum, 1e-9))
+  print(length(differs)); print(table(group_IO[differs]))
+  # if bucket A = IO / x_b, then x_b = colSums(IO) / colSums(A_b)
+  x_b   <- io_colsum[differs] / colsum_b[differs]
+  x_max <- pmax(x_row, x_col)[differs]
+  print(c(share_x     = mean(abs(x_b / x[differs]     - 1) < 1e-4),
+          share_x_col = mean(abs(x_b / x_col[differs] - 1) < 1e-4),
+          share_max   = mean(abs(x_b / x_max          - 1) < 1e-4)))
+  # constant factor within each column? (range of the ratio, first 50 columns)
+  print(summary(sapply(head(differs, 50), function(j) {
+    k <- A[, j] > 0; r <- A_b[k, j] / A[k, j]; max(r) - min(r) })))
+  rm(A_b, col_diff); gc()
+  L <- readRDS(paste0(out.path, "L_2019.rds"))
 }
