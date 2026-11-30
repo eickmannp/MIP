@@ -1,5 +1,5 @@
 # ============================================================
-# 03_footprints_TiVA.R
+# 03 footprints_TiVA.R
 # Part A, steps 1-7b of the plan:
 #   1. resource indicators and intensities (q), VA coefficients (v)
 #      - materials in total and in the 4 IRP groups (the total is distorted
@@ -7,7 +7,9 @@
 #      - agricultural land with and without pasture (cropland only = robustness)
 #      - official VA and residual VA, side by side
 #      - gases separately (CO2 fossil, CH4, N2O)
-#      - Brazilian cattle: original (main) and corrected (sensitivity; plan 5.1)
+#      GLORIA's data as published: no correction of the satellites (plan,
+#      section 2). Known problems (e.g. Brazilian cattle) are limitations;
+#      script 05 documents them.
 #   2. footprints and TiVA by origin x destination: F = q^ L Y
 #   3. balances Mercosur <-> EU and VA/resource ratios (rule A)
 #   4. resource and VA content of bilateral gross exports, by
@@ -56,51 +58,17 @@ R <- t(sapply(idx, function(i) colSums(QT[i, , drop = FALSE])))   # indicators x
 stopifnot(abs(colSums(R[c("mat_bio", "mat_met", "mat_nmm", "mat_fos"), ]) - R["material", ]) <=
             1e-6 * pmax(R["material", ], 1))           # the 4 groups add up to the total
 
-# -- 1b. Brazilian cattle: corrected version (sensitivity; plan 5.1, 9) --
-# In GLORIA 2019 Brazilian cattle sells almost nothing to the meat
-# industry, so what is extracted and emitted to raise the animals never
-# reaches exported beef. Correction in the satellite only (A and L
-# untouched), one rule fixed before looking at results and applied to the
-# whole satellite column of BRA cattle (pasture, grazed biomass, CH4, N2O,
-# everything else): it is moved to BRA beef meat and dairy products, in
-# proportion to their output (x). Main results = GLORIA as published;
-# the "_corr" rows are the sensitivity.
-sec_cattle <- grep("cattle", sectors, ignore.case = TRUE, value = TRUE)
-sec_beef   <- grep("beef",   sectors, ignore.case = TRUE, value = TRUE)
-sec_dairy  <- grep("dairy",  sectors, ignore.case = TRUE, value = TRUE)
-print(c(cattle = sec_cattle, beef = sec_beef, dairy = sec_dairy))
-stopifnot(length(sec_cattle) == 1, length(sec_beef) == 1, length(sec_dairy) == 1)
-
-j_cat   <- pos("BRA", sec_cattle)
-j_beef  <- pos("BRA", sec_beef)
-j_dairy <- pos("BRA", sec_dairy)
-share_beef <- x[j_beef] / (x[j_beef] + x[j_dairy])
-
-move_cattle <- function(v) {               # v: one indicator, 19,680 values
-  m <- v[j_cat]
-  v[j_beef]  <- v[j_beef]  + m * share_beef
-  v[j_dairy] <- v[j_dairy] + m * (1 - share_beef)
-  v[j_cat]   <- 0
-  v
-}
-corr_rows <- c("material", "mat_bio", "land_agri", "ghg", "ch4", "n2o")
-R_corr <- t(apply(R[corr_rows, , drop = FALSE], 1, move_cattle))
-rownames(R_corr) <- paste0(corr_rows, "_corr")
-stopifnot(abs(rowSums(R_corr) - rowSums(R[corr_rows, ])) <= 1e-9 * rowSums(R[corr_rows, ]))
-R <- rbind(R, R_corr)
-
-# What was moved, and how big it is within Brazil
-bra <- labels$IO[, 1] == "BRA"
-data.frame(moved = R[corr_rows, j_cat],
-           share_of_BRA = R[corr_rows, j_cat] / rowSums(R[corr_rows, bra]))
-share_beef   # beef vs dairy split by output value: check the order of magnitude (plan 9, item 2)
-
 # -- 1c. Intensities and VA coefficients ---------------------------
 q <- sweep(R, 2, x_inv, "*")                    # resource per thousand US$ of output
 
 V <- rbind(va_off = colSums(VA) * x_inv,        # official VA (matrix VA)
            va_res = ifelse(x > 0, 1 - colSums(A), 0))   # residual VA (x minus inputs)
-stopifnot(min(V["va_res", ]) >= 0)
+# With A not adjusted, residual VA is negative where a column of A sums to
+# more than 1 (see 02, block 3). How many, and how much output:
+c(n_negative = sum(V["va_res", ] < 0),
+  output_share = sum(x[V["va_res", ] < 0]) / sum(x),
+  in_Mercosur = sum(V["va_res", ] < 0 & group_IO == "Mercosur"),
+  in_EU = sum(V["va_res", ] < 0 & group_IO == "EU"))
 
 # How far apart are the two VAs? Mercosur sectors with the largest gap
 gap <- (V["va_res", ] - V["va_off", ]) * x
@@ -126,7 +94,7 @@ round(TV$va_off / 1e6)    # TiVA, billion US$
 
 # -- Checks (plan 5.3) ------------------------------------------
 # (a) footprints over all destinations = extraction of each origin
-#     (approximate only because of the A adjustment)
+#     (exact up to the rounding of GLORIA's x, since A is not adjusted)
 chk_a <- sapply(rownames(R), function(r)
   max(abs(rowSums(F[[r]]) - rowsum(R[r, ], group_IO)[grp, ]) / rowsum(R[r, ], group_IO)[grp, ]))
 round(chk_a, 4)
@@ -144,7 +112,7 @@ res_names <- rownames(q)
 balances <- data.frame(
   indicator = res_names,
   unit      = sapply(res_names, function(r)
-    labels$QT[idx[[sub("_corr$", "", r)]][1], ncol(labels$QT)]),
+    labels$QT[idx[[r]][1], ncol(labels$QT)]),
   M_to_EU   = sapply(res_names, function(r) F[[r]]["Mercosur", "EU"]),
   EU_to_M   = sapply(res_names, function(r) F[[r]]["EU", "Mercosur"]))
 balances$balance <- balances$M_to_EU - balances$EU_to_M      # > 0: Mercosur net exporter
@@ -195,9 +163,9 @@ third_share <- sapply(rownames(QV), function(r)
     EU_to_M = sum(exp_E[[paste0(r, "_third")]]) / sum(exp_E[[paste0(r, "_own")]] + exp_E[[paste0(r, "_third")]])))
 round(third_share, 3)
 
-# Top 10 Mercosur exporting sectors by agricultural land (corrected), own content
-head(exp_M[order(-exp_M$land_agri_corr_own),
-           c("ctr", "sector", "exports", "land_agri_own", "land_agri_corr_own", "va_off_own")], 10)
+# Top 10 Mercosur exporting sectors by agricultural land, own content
+head(exp_M[order(-exp_M$land_agri_own),
+           c("ctr", "sector", "exports", "land_agri_own", "va_off_own")], 10)
 
 
 # ---- 5. By Mercosur country (appendix) ---------------------------
@@ -214,8 +182,7 @@ if (save_results03) {
   dir.create(out.path, recursive = TRUE, showWarnings = FALSE)
   saveRDS(list(idx = idx, F = F, TV = TV, balances = balances, va_flows = va_flows,
                ratios = ratios, exp_M = exp_M, exp_E = exp_E, third_share = third_share,
-               by_ctr_M = by_ctr_M,
-               cattle = list(moved = R[corr_rows, j_cat], share_beef = share_beef)),
+               by_ctr_M = by_ctr_M),
           paste0(out.path, "03_results_2019.rds"))
   write.csv(balances, paste0(out.path, "03_balances_2019.csv"), row.names = FALSE)
   write.csv(ratios,   paste0(out.path, "03_ratios_2019.csv"),   row.names = FALSE)
