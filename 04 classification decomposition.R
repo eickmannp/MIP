@@ -17,7 +17,7 @@
 #
 # Blocks 1-3 only need the results of script 03 (read from disk).
 # Block 4 needs labels, sectors, group_IO (script 01), e_ME, e_EM
-# (script 01, block 4) and the adjusted A (script 02, or readRDS).
+# (script 01, block 4) and A (script 02, or readRDS).
 # Money: thousand US$, 2019, basic prices.
 # ============================================================
 
@@ -57,7 +57,7 @@ table(exp_M$g_kaio)                   # number of Mercosur country-sectors per g
 # ---- 2. Composition by group -------------------------------------
 # Shares of gross exports, own VA and own resource content, by group.
 resources <- c("mat_bio", "mat_met", "land_agri", "land_crop", "ghg", "ch4", "co2_fos",
-               "material", "land_agri_corr", "mat_bio_corr", "ghg_corr", "ch4_corr")
+               "material")
 va <- "va_off_own"                    # official VA (plan 9, item 3); va_res_own as robustness
 
 composition <- function(d, scheme) {
