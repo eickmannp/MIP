@@ -42,8 +42,9 @@ top_rows <- function(v) {
 top_rows(mat_ME)          # Mercosur -> EU: which materials
 top_rows(mat_EM)          # EU -> Mercosur
 
-sand <- grep("sand", labels$QT[mat_rows, 3], ignore.case = TRUE)
-labels$QT[mat_rows[sand], 3]                       # check which rows were caught
+sand <- grep("^Sand gravel and crushed rock", labels$QT[mat_rows, 3])   # construction sand and gravel only
+labels$QT[mat_rows[sand], 3]                       # check: one row ("... for construction")
+stopifnot(length(sand) == 1)
 add("Sand and gravel, share of material M->EU", sum(mat_ME[sand]) / sum(mat_ME), "share", "05 block 1")
 add("Sand and gravel, share of material EU->M", sum(mat_EM[sand]) / sum(mat_EM), "share", "05 block 1")
 add("Non-metallic minerals (IRP), share of material M->EU",
@@ -114,9 +115,9 @@ sales <- function(i) list(inter = A[i, ] * x, fd = FD[i, ])
 fd_ctr <- labels$FD[, 1]
 chain <- function(ctr) {
   i <- pos(ctr, sec_cattle); s <- sales(i)
-  c(to_final_demand = sum(s$fd) / x[i],
+  c(to_final_demand = sum(s$fd) / unname(x[i]),
     of_which_domestic = sum(s$fd[fd_ctr == ctr]) / sum(s$fd),
-    to_beef_same_country = s$inter[pos(ctr, sec_beef)] / x[i])
+    to_beef_same_country = unname(s$inter[pos(ctr, sec_beef)]) / x[i])
 }
 round(sapply(c("BRA", "ARG", "URY"), chain), 3)
 add("BRA cattle: share of output sold to final demand", chain("BRA")[["to_final_demand"]], "share", "05 block 4")
