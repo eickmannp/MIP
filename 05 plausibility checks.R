@@ -9,13 +9,14 @@
 #   3. GWP used in the GHG total (AR5)
 #   4. Brazilian cattle and soy chains; pasture by sector in ARG, URY, BRA
 #      (plan 5.1)
+#   4b. primary energy: where GLORIA puts it (oil and gas, solid biofuels)
 #   5. value added: iron ore and Brazil's totals, for the comparison with
 #      IBGE and OECD TiVA (plan 9, item 3)
-#   6. key numbers table
+#   6. key numbers table (with energy, biodiversity and the VAX ratio)
 # These checks only document GLORIA's limitations; no data are changed
 # (plan, section 2).
 # Run in the same session, after 01, 02, 03 and 04 (needs labels, sectors,
-# group_IO, group_FD, FD, VA, QT, x, A, L from 01-02; R, q, V, x_inv, LY,
+# group_IO, group_FD, FD, VA, QT, x, A, L, e_ME, e_EM from 01-02; R, q, V, x_inv, LY,
 # balances, ratios, third_share, exp_M, TV, pos from 03; dec_tab, dec120,
 # vs_M, vs_E from 04).
 # Money: thousand US$, 2019. Nothing here changes the results of 01-04.
@@ -147,6 +148,28 @@ add("URY pasture in sheep and goats, share", QT[375, pos("URY", "Raising of shee
 add("BRA pasture in cattle, share", QT[375, j_cat] / sum(QT[375, bra]), "share", "05 block 4")
 
 
+# ---- 4b. Primary energy: where GLORIA puts it ----------------------
+# Script 05b showed energy is counted at extraction (oil and gas in the
+# extraction sector, captured energy in electricity). Open question (plan
+# 9): where are the solid biofuels (row 382; bagasse, firewood, charcoal?),
+# and which Mercosur sectors carry the energy pulled by EU final demand.
+by_sec(382, bra)                                   # solid biofuels by sector, Brazil
+by_sec(382, arg)
+by_sec(380, bra)                                   # oil and gas, Brazil
+f_en <- function(r) (q[r, ] * LY[, "EU"])[merc]    # Mercosur energy pulled by EU final demand
+top_en <- function(r, n = 6) {
+  v <- f_en(r); o <- order(-v)[1:n]
+  data.frame(sector = paste(labels$IO[merc[o], 1], "|", labels$IO[merc[o], 3]),
+             PJ = round(v[o] / 1e3, 1), share = round(v[o] / sum(v), 3))
+}
+top_en("en_biofuel")
+top_en("en_oilgas")
+add("Solid biofuels in total primary energy M->EU",
+    balances["en_biofuel", "M_to_EU"] / balances["energy", "M_to_EU"], "share", "05 block 4b")
+add("Oil and gas in total primary energy M->EU",
+    balances["en_oilgas", "M_to_EU"] / balances["energy", "M_to_EU"], "share", "05 block 4b")
+
+
 # ---- 5. Value added: iron ore and Brazil's totals ------------------
 j_iron <- pos("BRA", "Iron ores")
 round(c(output = x[j_iron], va_official = sum(VA[, j_iron]),
@@ -176,6 +199,7 @@ for (k in names(dva)) add(paste("DVA in foreign final demand,", k), dva[[k]], "b
 # Every number of the text, with the script that produces it. When writing,
 # cite from this file; at the end, check the text against it.
 for (r in c("material", "mat_bio", "mat_met", "land_agri", "land_crop",
+            "energy", "en_oilgas", "en_biofuel", "en_coal", "en_nuclear", "biodiv_agri",
             "ghg", "co2_fos", "ch4", "n2o")) {
   add(paste("Footprint M->EU,", r), balances[r, "M_to_EU"], balances[r, "unit"], "03 block 3")
   add(paste("Footprint EU->M,", r), balances[r, "EU_to_M"], balances[r, "unit"], "03 block 3")
@@ -185,13 +209,20 @@ for (r in c("material", "mat_bio", "mat_met", "land_agri", "land_crop",
 }
 add("VA M->EU (official)", TV$va_off["Mercosur", "EU"] / 1e6, "bn US$", "03 block 3")
 add("VA EU->M (official)", TV$va_off["EU", "Mercosur"] / 1e6, "bn US$", "03 block 3")
-for (r in c("material", "mat_met", "land_agri"))
+for (r in c("material", "mat_met", "land_agri", "energy"))
   add(paste("Third-country share of content M->EU / EU->M,", r),
       paste(round(third_share[, r], 3), collapse = " / "), "share", "03 block 4")
 for (r in rownames(dec_tab)) {
   add(paste("Composition share of the gap, 10 groups,", r), dec_tab[r, "share_composition"], "share", "04 block 3")
   add(paste("Composition share of the gap, 120 sectors,", r), dec120[r, "share_composition"], "share", "04 block 3b")
 }
+# VAX ratio (Johnson & Noguera 2011, Def. 2, p. 9): VA exported (absorbed
+# in the partner's final demand) over gross bilateral exports. Quick check
+# from the notes (literatura/notas_leitura_TiVA.md): about 0.83 and 0.81.
+add("VAX ratio M->EU (VA in EU final demand / gross exports)",
+    TV$va_off["Mercosur", "EU"] / sum(e_ME), "share", "05 block 6")
+add("VAX ratio EU->M (VA in Mercosur final demand / gross exports)",
+    TV$va_off["EU", "Mercosur"] / sum(e_EM), "share", "05 block 6")
 add("Imported inputs in exports M->EU (total)", sum(vs_M$by_sector$imp_total) / sum(vs_M$by_sector$exports), "share", "04 block 4")
 add("Imported inputs in exports M->EU (direct)", sum(vs_M$by_sector$imp_direct) / sum(vs_M$by_sector$exports), "share", "04 block 4")
 add("Imported inputs in exports EU->M (total)", sum(vs_E$by_sector$imp_total) / sum(vs_E$by_sector$exports), "share", "04 block 4")
