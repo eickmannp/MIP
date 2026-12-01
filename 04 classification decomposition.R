@@ -56,7 +56,7 @@ table(exp_M$g_kaio)                   # number of Mercosur country-sectors per g
 
 # ---- 2. Composition by group -------------------------------------
 # Shares of gross exports, own VA and own resource content, by group.
-resources <- c("mat_bio", "mat_met", "land_agri", "land_crop", "ghg", "ch4", "co2_fos",
+resources <- c("mat_bio", "mat_met", "land_agri", "land_crop", "energy", "ghg", "ch4", "co2_fos",
                "material")
 va <- "va_off_own"                    # official VA (plan 9, item 3); va_res_own as robustness
 
@@ -67,8 +67,9 @@ composition <- function(d, scheme) {
   sweep(tab, 2, colSums(tab), "/")    # share of each group in each column
 }
 comp_kaio <- list(M_to_EU = composition(exp_M, "kaio"), EU_to_M = composition(exp_E, "kaio"))
-round(100 * comp_kaio$M_to_EU[, c("exports", va, "mat_bio_own", "mat_met_own", "land_agri_own", "ghg_own")], 1)
-round(100 * comp_kaio$EU_to_M[, c("exports", va, "mat_bio_own", "mat_met_own", "land_agri_own", "ghg_own")], 1)
+show <- c("exports", va, "mat_bio_own", "mat_met_own", "land_agri_own", "energy_own", "ghg_own")
+round(100 * comp_kaio$M_to_EU[, show], 1)
+round(100 * comp_kaio$EU_to_M[, show], 1)
 
 
 # ---- 3. Decomposition of the gap in VA per unit of resource (H3) --
@@ -157,6 +158,7 @@ top_within <- function(r, n = 8) {
 top_within("mat_bio")
 top_within("land_agri")
 top_within("mat_met")
+top_within("energy")
 top_within("ch4")
 
 # What each bloc sells inside the agro-industry group (billion US$)
