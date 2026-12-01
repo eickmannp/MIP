@@ -1,5 +1,5 @@
 # ============================================================
-# 03 footprints_TiVA.R
+# 03_footprints_TiVA.R
 # Part A, steps 1-7b of the plan:
 #   1. resource indicators and intensities (q), VA coefficients (v)
 #      - materials in total and in the 4 IRP groups (the total is distorted
@@ -14,7 +14,8 @@
 #   3. balances Mercosur <-> EU and VA/resource ratios (rule A)
 #   4. resource and VA content of bilateral gross exports, by
 #      exporting sector (q^ L e; input for the decomposition, step 8)
-#   5. by Mercosur country (appendix)
+#   5. by Mercosur country (appendix); 5b. EU -> each Mercosur country,
+#      for the net balance by country (appendix table)
 #   6. save (small files, ~/work/results/)
 # Run after 01 and 02 (needs labels, sectors, group_IO, group_FD, FD,
 # VA, QT, x, A, L, e_ME, e_EM in memory).
@@ -173,6 +174,23 @@ by_ctr_M <- sapply(c(rownames(q), rownames(V)), function(r)
   rowsum((QV[r, ] * LY[, "EU"])[merc], labels$IO[merc, 1])[, 1])
 round(by_ctr_M)                       # extracted in each country, pulled by EU final demand
 
+# -- 5b. The other direction, by Mercosur country -------------------
+# EU extraction pulled by the final demand of each Mercosur country.
+# Needed for the net balance by country in the appendix table (plan,
+# section 2). Can be run alone after blocks 0-1c and the
+# first line of block 4 (QV), with L in memory.
+if (!exists("QV")) QV <- rbind(q, V)
+ctrs_M   <- sort(unique(labels$IO[merc, 1]))                       # ARG BRA PRY URY
+Y_ctr    <- FD %*% sapply(ctrs_M, function(cc) as.numeric(labels$FD[, 1] == cc))   # 19,680 x 4
+LY_ctr   <- L %*% Y_ctr
+by_ctr_E <- sapply(rownames(QV), function(r) colSums((QV[r, ] * LY_ctr)[eu, , drop = FALSE]))
+rownames(by_ctr_E) <- ctrs_M          # country x indicator, like by_ctr_M
+# Check: the four countries add up to the EU -> Mercosur footprint
+if (exists("balances")) stopifnot(abs(colSums(by_ctr_E)[res_names] / balances$EU_to_M - 1) < 1e-6)
+round(by_ctr_M[ctrs_M, c("mat_bio", "mat_met", "mat_nmm", "mat_fos")] -
+        by_ctr_E[,       c("mat_bio", "mat_met", "mat_nmm", "mat_fos")])   # net, > 0: country is net exporter to the EU
+rm(Y_ctr, LY_ctr); gc()
+
 
 # ---- 6. Save (small files) ---------------------------------------
 # Outside the Git repository and never in the bucket.
@@ -184,6 +202,8 @@ if (save_results03) {
                ratios = ratios, exp_M = exp_M, exp_E = exp_E, third_share = third_share,
                by_ctr_M = by_ctr_M),
           paste0(out.path, "03_results_2019.rds"))
+  saveRDS(list(by_ctr_M = by_ctr_M, by_ctr_E = by_ctr_E),
+          paste0(out.path, "03b_by_country_2019.rds"))
   write.csv(balances, paste0(out.path, "03_balances_2019.csv"), row.names = FALSE)
   write.csv(ratios,   paste0(out.path, "03_ratios_2019.csv"),   row.names = FALSE)
   write.csv(exp_M,    paste0(out.path, "03_exports_content_M_to_EU_2019.csv"), row.names = FALSE)
