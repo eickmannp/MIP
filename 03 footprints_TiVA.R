@@ -7,6 +7,8 @@
 #      - agricultural land with and without pasture (cropland only = robustness)
 #      - official VA and residual VA, side by side
 #      - gases separately (CO2 fossil, CH4, N2O)
+#      - primary energy (TJ, 6 sources, measured at extraction; plan 5.2)
+#        and agricultural biodiversity loss (complement of land)
 #      GLORIA's data as published: no correction of the satellites (plan,
 #      section 2). Known problems (e.g. Brazilian cattle) are limitations;
 #      script 05 documents them.
@@ -44,20 +46,30 @@ idx <- list(material   = 1:367,      # all material extraction
             mat_fos    = 358:367,    # IRP group: fossil fuels
             land_agri  = 373:375,    # temporary crops, permanent crops, pasture
             land_crop  = 373:374,    # cropland only (robustness: no pasture allocation issues)
+            energy     = 379:384,    # primary energy, TJ, 6 sources, no total row (at extraction, 05b)
+            en_coal    = 379,        # coal and peat
+            en_oilgas  = 380,        # oil and natural gas
+            en_nuclear = 381,        # nuclear
+            en_biofuel = 382,        # solid biofuels
+            en_capture = 383,        # captured energy (hydro, wind, solar)
+            en_heat    = 384,        # heat
+            biodiv_agri = 385:387,   # biodiversity loss (PDF), crops and pasture: complement of land
             ghg        = 3169,       # GHG total EDGAR (GWP100 AR5), without land-use change
             co2_fos    = 2147,       # CO2 fossil, total
             ch4        = 2366,       # CH4, total
             n2o        = 2293)       # N2O, total
-# Employment (rows 368-369) is out of the paper: the GLORIA sector split
-# does not match IBGE (plan 5.6).
+# Employment (rows 368-369) is out of the paper: the GLORIA split does not
+# match IBGE, by sector or by ISIC section (plan 5.6; annex C, script 05b).
 
-labels$QT[c(1, 367, 373:375, 2147, 2293, 2366, 3169), ]   # names and units: check
+labels$QT[c(1, 367, 373:375, 379:387, 2147, 2293, 2366, 3169), ]   # names and units: check
 labels$QT[c(328, 329, 343, 344, 357, 358), 3]             # borders of the IRP groups: check
 sapply(idx, function(i) paste(unique(labels$QT[i, ncol(labels$QT)]), collapse = " / "))  # one unit per block?
 
 R <- t(sapply(idx, function(i) colSums(QT[i, , drop = FALSE])))   # indicators x 19,680
 stopifnot(abs(colSums(R[c("mat_bio", "mat_met", "mat_nmm", "mat_fos"), ]) - R["material", ]) <=
             1e-6 * pmax(R["material", ], 1))           # the 4 groups add up to the total
+en_src <- c("en_coal", "en_oilgas", "en_nuclear", "en_biofuel", "en_capture", "en_heat")
+stopifnot(abs(colSums(R[en_src, ]) - R["energy", ]) <= 1e-6 * pmax(R["energy", ], 1))   # sources = energy
 
 # -- 1c. Intensities and VA coefficients ---------------------------
 q <- sweep(R, 2, x_inv, "*")                    # resource per thousand US$ of output
@@ -163,10 +175,14 @@ third_share <- sapply(rownames(QV), function(r)
   c(M_to_EU = sum(exp_M[[paste0(r, "_third")]]) / sum(exp_M[[paste0(r, "_own")]] + exp_M[[paste0(r, "_third")]]),
     EU_to_M = sum(exp_E[[paste0(r, "_third")]]) / sum(exp_E[[paste0(r, "_own")]] + exp_E[[paste0(r, "_third")]])))
 round(third_share, 3)
+round(third_share[, c("material", "energy", "en_oilgas", "en_biofuel")], 3)   # energy: third countries (plan 9)
 
 # Top 10 Mercosur exporting sectors by agricultural land, own content
 head(exp_M[order(-exp_M$land_agri_own),
            c("ctr", "sector", "exports", "land_agri_own", "va_off_own")], 10)
+# ... and by primary energy (oil and gas extraction? sugar and ethanol?)
+head(exp_M[order(-exp_M$energy_own),
+           c("ctr", "sector", "exports", "energy_own", "en_oilgas_own", "en_biofuel_own")], 10)
 
 
 # ---- 5. By Mercosur country (appendix) ---------------------------
