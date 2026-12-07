@@ -9,15 +9,19 @@
 #      resources embodied (own bloc, rule A)
 #   3. decomposition of the gap in VA per unit of resource (H3):
 #      composition effect + within-group effect (midpoint shift-share);
-#      3b. the same with the 120 sectors, and where the within effect comes from
+#      3b. the same with the 120 sectors, and where the within effect comes from;
+#      3c. the three sectors that mix GIC groups (51, 70, 89): weight and robustness
 #   4. foreign inputs in bilateral exports (Marta's version): imported
 #      intermediates embodied in exports, direct and indirect, by origin
-#      (vertical specialisation, as in Costa, Castilho & Anyul 2017)
+#      (vertical specialisation, as in Costa, Castilho & Anyul 2017);
+#      4b. revealed comparative advantage (VCR) and contribution to the
+#      balance (CS), by GIC group and by decomposition group
 #   5. save (~/work/results/)
 #
 # Blocks 1-3 only need the results of script 03 (read from disk).
 # Block 4 needs labels, sectors, group_IO (script 01), e_ME, e_EM
-# (script 01, block 4) and A (script 02, or readRDS).
+# (script 01, block 4) and A (script 02, or readRDS); 4b also x, x_row,
+# FD and exp_dest (script 01).
 # Money: thousand US$, 2019, basic prices.
 # ============================================================
 
@@ -168,6 +172,38 @@ round(sort(tapply(exp_M$exports[exp_M$g_kaio == agro], exp_M$sector[exp_M$g_kaio
 round(sort(tapply(exp_E$exports[exp_E$g_kaio == agro], exp_E$sector[exp_E$g_kaio == agro], sum),
            decreasing = TRUE) / 1e6, 2)
 
+# -- 3c. Robustness: the three GLORIA sectors that mix GIC groups ---
+# 51 sugar (CA) with cocoa and chocolate (IT); 70 soaps and cosmetics (IT),
+# paints (CI and IT), other chemicals (IT) and pesticides (IN); 89 repair
+# of machinery (not in the GIC lists). Each sits in the group of its
+# larger part (observacao column of the classification table). Two checks:
+# their weight in bilateral trade, and whether moving them changes the
+# share of the gap explained by composition (GIC groups).
+doubt <- cls$sector[c(51, 70, 89)]
+w_doubt <- sapply(list(M_to_EU = exp_M, EU_to_M = exp_E), function(d)
+  sapply(doubt, function(s) c(exports = sum(d$exports[d$sector == s]) / sum(d$exports),
+                              va      = sum(d[[va]][d$sector == s])    / sum(d[[va]]))))
+rownames(w_doubt) <- paste(rep(c(51, 70, 89), each = 2), c("exports", "va"))
+round(100 * w_doubt, 2)               # % of bilateral exports and of own VA, each direction
+
+alt <- list(s51_IT = c("51" = "IT Industria tradicional"),
+            s70_IN = c("70" = "IN Industria inovativa"),
+            s70_CI = c("70" = "CI Commodities industriais"),
+            s89_IT = c("89" = "IT Industria tradicional"))
+alt$all <- c(alt$s51_IT, alt$s70_IN, alt$s89_IT)
+stopifnot(unlist(alt) %in% cls$gic_provisorio)
+for (a in names(alt)) {
+  g <- cls$gic_provisorio
+  g[as.integer(names(alt[[a]]))] <- alt[[a]]
+  exp_M[[paste0("g_", a)]] <- g[match(exp_M$sector, cls$sector)]
+  exp_E[[paste0("g_", a)]] <- g[match(exp_E$sector, cls$sector)]
+}
+share_comp_gic <- sapply(c("marta", names(alt)), function(s)
+  sapply(resources, function(r) decompose(r, s)$summary["share_composition"]))
+rownames(share_comp_gic) <- resources
+round(share_comp_gic, 3)              # first column = GIC as in the table
+
+
 # ---- 4. Foreign inputs in bilateral exports (Marta's version) ------
 # Imported intermediates embodied in the exports of a bloc, by origin:
 #   direct   = inputs the exporting sector itself buys from outside the bloc
@@ -223,9 +259,65 @@ c(MRIO_third_VA_M_to_EU = sum(exp_M$va_off_third) / sum(exp_M$exports),
   VS_total_M_to_EU      = sum(vs_M$by_sector$imp_total) / sum(vs_M$by_sector$exports))
 
 
+# ---- 4b. Revealed comparative advantage and contribution to the balance --
+# Trade indicators of class 6 (Marta's version), with GLORIA's gross trade
+# flows (goods and services, basic prices), by GIC group and by the 10
+# decomposition groups. Formulas: Holland & Xavier (2005, Annex 1, p. 104-105).
+#   VCR_k = (X_ik / X_i) / (X_wk / X_w)            (Balassa)
+#   CS_k  = S1 - S2, S1 = 100 (X_k - M_k) / [(X + M) / 2],
+#                    S2 = 100 (X - M) / [(X + M) / 2] * (X_k + M_k) / (X + M)
+# Holland & Xavier multiply CS by 1000 / GDP (Lafay); left out here: it
+# changes the scale, not the sign or the ranking. CS sums to zero over k.
+# Needs labels, x_row, FD, exp_dest, group_IO (script 01), A (script 02).
+if (!exists("exp_dest")) exp_dest <- readRDS(paste0(out.path, "exp_dest_2019.rds"))   # saved by 02
+if (!exists("x_row")) x_row <- x      # GLORIA's x differs from x_row by ~0.001% (rounding)
+ctr    <- labels$IO[, 1]
+fd_ctr <- labels$FD[, 1]
+dom <- numeric(length(ctr))           # sales inside the producing country
+for (cc in unique(ctr)) {
+  i <- which(ctr == cc)
+  dom[i] <- as.vector(A[i, i] %*% x[i]) + rowSums(FD[i, fd_ctr == cc, drop = FALSE])
+}
+x_extra <- x_row - dom                # exports to other countries, each country-sector
+stopifnot(min(x_extra) > -1e-6 * max(x_row))
+
+grp5 <- colnames(exp_dest)
+extra_bloc <- function(b) rowSums(exp_dest[, setdiff(grp5, b), drop = FALSE]) * (group_IO == b)
+X_M <- extra_bloc("Mercosur")         # Mercosur exports outside the Mercosur
+X_E <- extra_bloc("EU")
+eu_imp <- exp_dest[, "EU"] * (group_IO != "EU")   # what the EU buys from outside, by supplier
+
+g_of <- function(scheme) cls[[schemes[scheme]]][match(labels$IO[, 3], cls$sector)]
+by_g <- function(v, scheme) tapply(v, g_of(scheme), sum)
+vcr <- function(num, ref, scheme) { a <- by_g(num, scheme); b <- by_g(ref, scheme)
+(a / sum(a)) / (b / sum(b)) }
+cs <- function(Xv, Mv, scheme) {
+  Xk <- by_g(Xv, scheme); Mk <- by_g(Mv, scheme); X <- sum(Xk); M <- sum(Mk)
+  S1 <- 100 * (Xk - Mk) / ((X + M) / 2)
+  S2 <- 100 * (X - M) / ((X + M) / 2) * (Xk + Mk) / (X + M)
+  S1 - S2
+}
+trade_ind <- function(scheme) {
+  out <- cbind(share_M_to_EU  = 100 * by_g(e_ME, scheme) / sum(e_ME),
+               share_EU_to_M  = 100 * by_g(e_EM, scheme) / sum(e_EM),
+               VCR_M_world    = vcr(X_M,  x_extra, scheme),   # Mercosur in world exports
+               VCR_EU_world   = vcr(X_E,  x_extra, scheme),
+               VCR_M_EUmarket = vcr(e_ME, eu_imp,  scheme),   # Mercosur among the EU's suppliers
+               CS_M_vs_EU     = cs(e_ME, e_EM, scheme))       # Mercosur's bilateral balance with the EU
+  stopifnot(abs(sum(out[, "CS_M_vs_EU"])) < 1e-8)
+  out
+}
+trade_gic  <- trade_ind("marta")
+trade_kaio <- trade_ind("kaio")
+round(trade_gic, 2)
+round(trade_kaio, 2)
+
+
 # ---- 5. Save -----------------------------------------------------
 saveRDS(list(composition = comp_kaio, dec_kaio = dec_kaio, dec_tab = dec_tab,
              share_comp = share_comp, share_comp_res = share_comp_res, dec120 = dec120,
+             w_doubt = w_doubt, share_comp_gic = share_comp_gic,
+             trade_gic = trade_gic, trade_kaio = trade_kaio,
              vs_M = vs_M, vs_E = vs_E),
         paste0(out.path, "04_results_2019.rds"))
 write.csv(dec_tab, paste0(out.path, "04_decomposition_kaio_2019.csv"))
