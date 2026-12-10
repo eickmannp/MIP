@@ -1,0 +1,121 @@
+n,sector,isic_secao,isic_divisao,camada1,ocde,gic_provisorio,grupo_decomposicao,grupo_variante_agro,observacao
+1,Growing wheat,A,01,Primario,Baixa,AG Agricultura e pecuaria,1 Agropecuaria,1+6 Agropecuaria e agroindustria,GIC: AG (CNAE 2.0 011-032; tradutor GIC)
+2,Growing maize,A,01,Primario,Baixa,AG Agricultura e pecuaria,1 Agropecuaria,1+6 Agropecuaria e agroindustria,
+3,Growing cereals n.e.c,A,01,Primario,Baixa,AG Agricultura e pecuaria,1 Agropecuaria,1+6 Agropecuaria e agroindustria,
+4,Growing leguminous crops and oil seeds,A,01,Primario,Baixa,AG Agricultura e pecuaria,1 Agropecuaria,1+6 Agropecuaria e agroindustria,
+5,Growing rice,A,01,Primario,Baixa,AG Agricultura e pecuaria,1 Agropecuaria,1+6 Agropecuaria e agroindustria,
+6,"Growing vegetables, roots, tubers",A,01,Primario,Baixa,AG Agricultura e pecuaria,1 Agropecuaria,1+6 Agropecuaria e agroindustria,
+7,Growing sugar beet and cane,A,01,Primario,Baixa,AG Agricultura e pecuaria,1 Agropecuaria,1+6 Agropecuaria e agroindustria,
+8,Growing tobacco,A,01,Primario,Baixa,AG Agricultura e pecuaria,1 Agropecuaria,1+6 Agropecuaria e agroindustria,
+9,Growing fibre crops,A,01,Primario,Baixa,AG Agricultura e pecuaria,1 Agropecuaria,1+6 Agropecuaria e agroindustria,
+10,Growing crops n.e.c.,A,01,Primario,Baixa,AG Agricultura e pecuaria,1 Agropecuaria,1+6 Agropecuaria e agroindustria,
+11,Growing grapes,A,01,Primario,Baixa,AG Agricultura e pecuaria,1 Agropecuaria,1+6 Agropecuaria e agroindustria,
+12,Growing fruits and nuts,A,01,Primario,Baixa,AG Agricultura e pecuaria,1 Agropecuaria,1+6 Agropecuaria e agroindustria,
+13,"Growing beverage crops (coffee, tea etc)",A,01,Primario,Baixa,AG Agricultura e pecuaria,1 Agropecuaria,1+6 Agropecuaria e agroindustria,
+14,"Growing spices, aromatic, drug and pharmaceutical crops",A,01,Primario,Baixa,AG Agricultura e pecuaria,1 Agropecuaria,1+6 Agropecuaria e agroindustria,
+15,Seeds and plant propagation,A,01,Primario,Baixa,AG Agricultura e pecuaria,1 Agropecuaria,1+6 Agropecuaria e agroindustria,
+16,Raising of cattle,A,01,Primario,Baixa,AG Agricultura e pecuaria,1 Agropecuaria,1+6 Agropecuaria e agroindustria,"Cadeia gado -> carne quebrada na GLORIA (dados_e_resultados, 5.1)"
+17,Raising of sheep and goats,A,01,Primario,Baixa,AG Agricultura e pecuaria,1 Agropecuaria,1+6 Agropecuaria e agroindustria,Pasto mal repartido na Argentina (5.1)
+18,Raising of swine/pigs,A,01,Primario,Baixa,AG Agricultura e pecuaria,1 Agropecuaria,1+6 Agropecuaria e agroindustria,
+19,Raising of poultry,A,01,Primario,Baixa,AG Agricultura e pecuaria,1 Agropecuaria,1+6 Agropecuaria e agroindustria,
+20,Raising of animals n.e.c.; services to agriculture,A,01,Primario,Baixa,AG Agricultura e pecuaria,1 Agropecuaria,1+6 Agropecuaria e agroindustria,
+21,Forestry and logging,A,02,Primario,Baixa,AG Agricultura e pecuaria,2 Silvicultura e pesca,2 Silvicultura e pesca,
+22,Fishing,A,03,Primario,Baixa,AG Agricultura e pecuaria,2 Silvicultura e pesca,2 Silvicultura e pesca,
+23,Crustaceans and molluscs,A,03,Primario,Baixa,AG Agricultura e pecuaria,2 Silvicultura e pesca,2 Silvicultura e pesca,
+24,Hard coal,B,05,Primario,Media-baixa,CI Commodities industriais,4 Combustiveis fosseis,4 Combustiveis fosseis,"GIC: CI (carvao, CNAE 2.0 050; tradutor GIC)"
+25,Lignite and peat,B,05,Primario,Media-baixa,CI Commodities industriais,4 Combustiveis fosseis,4 Combustiveis fosseis,
+26,Petroleum extraction,B,06,Primario,Media-baixa,PE Petroleo,4 Combustiveis fosseis,4 Combustiveis fosseis,"GIC: PE (petroleo e gas, CNAE 2.0 060; tradutor GIC)"
+27,Gas extraction,B,06,Primario,Media-baixa,PE Petroleo,4 Combustiveis fosseis,4 Combustiveis fosseis,
+28,Iron ores,B,07,Primario,Media-baixa,CI Commodities industriais,3 Minerios metalicos,3 Minerios metalicos,"GIC: CI (minerios, CNAE 2.0 071-072; tradutor GIC)"
+29,Uranium ores,B,07,Primario,Media-baixa,CI Commodities industriais,3 Minerios metalicos,3 Minerios metalicos,
+30,Aluminium ore,B,07,Primario,Media-baixa,CI Commodities industriais,3 Minerios metalicos,3 Minerios metalicos,
+31,Copper ores,B,07,Primario,Media-baixa,CI Commodities industriais,3 Minerios metalicos,3 Minerios metalicos,
+32,Gold ores,B,07,Primario,Media-baixa,CI Commodities industriais,3 Minerios metalicos,3 Minerios metalicos,
+33,Lead/zinc/silver ores,B,07,Primario,Media-baixa,CI Commodities industriais,3 Minerios metalicos,3 Minerios metalicos,
+34,Nickel ores,B,07,Primario,Media-baixa,CI Commodities industriais,3 Minerios metalicos,3 Minerios metalicos,
+35,Tin ores,B,07,Primario,Media-baixa,CI Commodities industriais,3 Minerios metalicos,3 Minerios metalicos,
+36,Other non-ferrous ores,B,07,Primario,Media-baixa,CI Commodities industriais,3 Minerios metalicos,3 Minerios metalicos,
+37,"Quarrying of stone, sand and clay",B,08,Primario,Media-baixa,CI Commodities industriais,5 Minerais nao metalicos e outros extrativos (inclui o artefato do setor 37),5 Minerais nao metalicos e outros extrativos (inclui o artefato do setor 37),"Mistura areia barata e rochas ornamentais (artefato dos materiais, 5.6); GIC: CI (CNAE 2.0 081, 089; tradutor GIC)"
+38,Chemical and fertilizer minerals,B,08,Primario,Media-baixa,CI Commodities industriais,5 Minerais nao metalicos e outros extrativos (inclui o artefato do setor 37),5 Minerais nao metalicos e outros extrativos (inclui o artefato do setor 37),
+39,Extraction of salt,B,08,Primario,Media-baixa,CI Commodities industriais,5 Minerais nao metalicos e outros extrativos (inclui o artefato do setor 37),5 Minerais nao metalicos e outros extrativos (inclui o artefato do setor 37),
+40,Mining and quarrying n.e.c.; services to mining,B,08-09,Primario,Media-baixa,CI Commodities industriais,5 Minerais nao metalicos e outros extrativos (inclui o artefato do setor 37),5 Minerais nao metalicos e outros extrativos (inclui o artefato do setor 37),Inclui servicos a mineracao
+41,Beef meat,C,10,Manufatura,Media-baixa,CA Commodities agricolas,"6 Agroindustria (alimentos, bebidas, fumo)",1+6 Agropecuaria e agroindustria,"GIC: CA (abate e carnes, CNAE 2.0 101; tradutor GIC)"
+42,Sheep meat,C,10,Manufatura,Media-baixa,CA Commodities agricolas,"6 Agroindustria (alimentos, bebidas, fumo)",1+6 Agropecuaria e agroindustria,
+43,Pork,C,10,Manufatura,Media-baixa,CA Commodities agricolas,"6 Agroindustria (alimentos, bebidas, fumo)",1+6 Agropecuaria e agroindustria,
+44,Poultry meat,C,10,Manufatura,Media-baixa,CA Commodities agricolas,"6 Agroindustria (alimentos, bebidas, fumo)",1+6 Agropecuaria e agroindustria,
+45,Other meat products,C,10,Manufatura,Media-baixa,CA Commodities agricolas,"6 Agroindustria (alimentos, bebidas, fumo)",1+6 Agropecuaria e agroindustria,
+46,Fish products,C,10,Manufatura,Media-baixa,CA Commodities agricolas,"6 Agroindustria (alimentos, bebidas, fumo)",1+6 Agropecuaria e agroindustria,"GIC: CA (pescado, CNAE 2.0 102; tradutor GIC)"
+47,Cereal products,C,10,Manufatura,Media-baixa,IT Industria intensiva em trabalho,"6 Agroindustria (alimentos, bebidas, fumo)",1+6 Agropecuaria e agroindustria,"GIC: IT (moagem e amilaceos, inclui arroz beneficiado e racoes, CNAE 2.0 106; tradutor GIC)"
+48,Vegetable products,C,10,Manufatura,Media-baixa,IT Industria intensiva em trabalho,"6 Agroindustria (alimentos, bebidas, fumo)",1+6 Agropecuaria e agroindustria,"Nome vago (produtos vegetais processados); GIC: IT (conservas, CNAE 2.0 103; tradutor GIC)"
+49,Fruit products,C,10,Manufatura,Media-baixa,IT Industria intensiva em trabalho,"6 Agroindustria (alimentos, bebidas, fumo)",1+6 Agropecuaria e agroindustria,"GIC: IT (conservas e sucos, CNAE 2.0 103; tradutor GIC)"
+50,Food products and feeds n.e.c.,C,10,Manufatura,Media-baixa,IT Industria intensiva em trabalho,"6 Agroindustria (alimentos, bebidas, fumo)",1+6 Agropecuaria e agroindustria,"Mistura racoes (106, IT), cafe torrado e soluvel (108, CA) e outros alimentos (109, IT); em IT pela maioria; tradutor GIC"
+51,"Sugar refining; cocoa, chocolate and confectionery",C,10,Manufatura,Media-baixa,CA Commodities agricolas,"6 Agroindustria (alimentos, bebidas, fumo)",1+6 Agropecuaria e agroindustria,"Em duvida: mistura acucar (107, CA) e cacau e chocolate (109, IT); em CA pelo acucar; tradutor GIC"
+52,Animal oils and fats,C,10,Manufatura,Media-baixa,CA Commodities agricolas,"6 Agroindustria (alimentos, bebidas, fumo)",1+6 Agropecuaria e agroindustria,"GIC: CA (oleos e gorduras vegetais e animais, CNAE 2.0 104; tradutor GIC)"
+53,Vegetable oils and fats,C,10,Manufatura,Media-baixa,CA Commodities agricolas,"6 Agroindustria (alimentos, bebidas, fumo)",1+6 Agropecuaria e agroindustria,"Farelo e oleo de soja (complexo soja, 5.1); GIC: CA (CNAE 2.0 104; tradutor GIC)"
+54,Dairy products,C,10,Manufatura,Media-baixa,IT Industria intensiva em trabalho,"6 Agroindustria (alimentos, bebidas, fumo)",1+6 Agropecuaria e agroindustria,"GIC: IT (laticinios, CNAE 2.0 105; tradutor GIC)"
+55,Alcoholic and other  beverages,C,11,Manufatura,Media-baixa,IT Industria intensiva em trabalho,"6 Agroindustria (alimentos, bebidas, fumo)",1+6 Agropecuaria e agroindustria,"GIC: IT (bebidas, CNAE 2.0 111-112; tradutor GIC)"
+56,Tobacco products,C,12,Manufatura,Media-baixa,CA Commodities agricolas,"6 Agroindustria (alimentos, bebidas, fumo)",1+6 Agropecuaria e agroindustria,"GIC: CA (fumo, CNAE 2.0 121-122; tradutor GIC)"
+57,Textiles and clothing,C,13-14,Manufatura,Media-baixa,IT Industria intensiva em trabalho,7 Manufaturas media-baixa (sem alimentos),7 Manufaturas media-baixa (sem alimentos),"GIC: IT (texteis e vestuario, CNAE 2.0 131-142; tradutor GIC)"
+58,Leather and footwear,C,15,Manufatura,Media-baixa,IT Industria intensiva em trabalho,7 Manufaturas media-baixa (sem alimentos),7 Manufaturas media-baixa (sem alimentos),"GIC: IT (couro e calcados, CNAE 2.0 151-154; tradutor GIC)"
+59,Sawmill products,C,16,Manufatura,Media-baixa,CA Commodities agricolas,7 Manufaturas media-baixa (sem alimentos),7 Manufaturas media-baixa (sem alimentos),"GIC: CA (madeira, CNAE 2.0 161-162; tradutor GIC)"
+60,Pulp and paper,C,17,Manufatura,Media-baixa,CA Commodities agricolas,7 Manufaturas media-baixa (sem alimentos),7 Manufaturas media-baixa (sem alimentos),"GIC: CA (celulose, papel e embalagens, CNAE 2.0 171-173; artefatos diversos de papel, 174, sao IT; tradutor GIC)"
+61,Printing,C,18,Manufatura,Media-baixa,IT Industria intensiva em trabalho,7 Manufaturas media-baixa (sem alimentos),7 Manufaturas media-baixa (sem alimentos),"GIC: IT (impressao, CNAE 2.0 181-183; tradutor GIC)"
+62,Coke oven products,C,19,Manufatura,Media-baixa,CI Commodities industriais,7 Manufaturas media-baixa (sem alimentos),7 Manufaturas media-baixa (sem alimentos),"GIC: CI (coquerias, CNAE 2.0 191; tradutor GIC)"
+63,Refined petroleum products,C,19,Manufatura,Media-baixa,PE Petroleo,7 Manufaturas media-baixa (sem alimentos),7 Manufaturas media-baixa (sem alimentos),"GIC: PE (derivados do petroleo, CNAE 2.0 192; tradutor GIC)"
+64,Nitrogenous fertilizers,C,20,Manufatura,Media-alta,CI Commodities industriais,9 Manufaturas media-alta e alta,9 Manufaturas media-alta e alta,"GIC: CI (quimicos inorganicos, inclui fertilizantes, CNAE 2.0 201; tradutor GIC)"
+65,Non-nitrogenous and mixed fertilizers,C,20,Manufatura,Media-alta,CI Commodities industriais,9 Manufaturas media-alta e alta,9 Manufaturas media-alta e alta,
+66,Basic petrochemical products,C,20,Manufatura,Media-alta,CI Commodities industriais,9 Manufaturas media-alta e alta,9 Manufaturas media-alta e alta,"GIC: CI (quimicos organicos, CNAE 2.0 202; tradutor GIC)"
+67,Basic inorganic chemicals,C,20,Manufatura,Media-alta,CI Commodities industriais,9 Manufaturas media-alta e alta,9 Manufaturas media-alta e alta,
+68,Basic organic chemicals,C,20,Manufatura,Media-alta,CI Commodities industriais,9 Manufaturas media-alta e alta,9 Manufaturas media-alta e alta,
+69,Pharmaceuticals and medicinal products,C,21,Manufatura,Alta,IN Industria intensiva em inovacao,9 Manufaturas media-alta e alta,9 Manufaturas media-alta e alta,"GIC: IN (farmoquimicos e farmaceuticos, CNAE 2.0 211-212; tradutor GIC)"
+70,"Dyes, paints, glues, detergents and other chemical products",C,20,Manufatura,Media-alta,IT Industria intensiva em trabalho,9 Manufaturas media-alta e alta,9 Manufaturas media-alta e alta,"Em duvida: mistura sabões (206), tintas (207) e quimicos diversos (209), IT, e defensivos (205), IN; em IT pela maioria; tradutor GIC"
+71,Rubber products,C,22,Manufatura,Media,CI Commodities industriais,8 Manufaturas media,8 Manufaturas media,"GIC: CI (borracha, CNAE 2.0 221; tradutor GIC)"
+72,Plastic products,C,22,Manufatura,Media,IT Industria intensiva em trabalho,8 Manufaturas media,8 Manufaturas media,"GIC: IT (plastico, CNAE 2.0 222; tradutor GIC)"
+73,Clay building materials,C,23,Manufatura,Media,IT Industria intensiva em trabalho,8 Manufaturas media,8 Manufaturas media,"GIC: IT (ceramica, CNAE 2.0 234; tradutor GIC)"
+74,Glass and other ceramics n.e.c.,C,23,Manufatura,Media,CI Commodities industriais,8 Manufaturas media,8 Manufaturas media,"GIC: CI (vidro, CNAE 2.0 231; tradutor GIC)"
+75,"Cement, lime and plaster products",C,23,Manufatura,Media,CI Commodities industriais,8 Manufaturas media,8 Manufaturas media,"GIC: CI (cimento, CNAE 2.0 232); cal e artefatos de gesso (233, 239) sao IT; em CI pelo cimento; tradutor GIC"
+76,Other non-metallic mineral products n.e.c.,C,23,Manufatura,Media,IT Industria intensiva em trabalho,8 Manufaturas media,8 Manufaturas media,"GIC: IT (artefatos de concreto e outros nao metalicos, CNAE 2.0 233, 239; tradutor GIC)"
+77,Basic iron and steel,C,24,Manufatura,Media,CI Commodities industriais,8 Manufaturas media,8 Manufaturas media,"GIC: CI (metalurgia, CNAE 2.0 241-245; tradutor GIC)"
+78,Basic aluminium,C,24,Manufatura,Media,CI Commodities industriais,8 Manufaturas media,8 Manufaturas media,
+79,Basic Copper,C,24,Manufatura,Media,CI Commodities industriais,8 Manufaturas media,8 Manufaturas media,
+80,Basic Gold,C,24,Manufatura,Media,CI Commodities industriais,8 Manufaturas media,8 Manufaturas media,
+81,Basic lead/zinc/silver,C,24,Manufatura,Media,CI Commodities industriais,8 Manufaturas media,8 Manufaturas media,
+82,Basic nickel,C,24,Manufatura,Media,CI Commodities industriais,8 Manufaturas media,8 Manufaturas media,
+83,Basic tin,C,24,Manufatura,Media,CI Commodities industriais,8 Manufaturas media,8 Manufaturas media,
+84,Basic non-ferrous metals n.e.c.,C,24,Manufatura,Media,CI Commodities industriais,8 Manufaturas media,8 Manufaturas media,
+85,Fabricated metal products,C,25,Manufatura,Media-baixa,IT Industria intensiva em trabalho,7 Manufaturas media-baixa (sem alimentos),7 Manufaturas media-baixa (sem alimentos),"GIC: IT (produtos de metal, inclui armas, CNAE 2.0 251-259; tradutor GIC); OCDE: ISIC 25 inclui armas (252, media-alta), peso pequeno"
+86,Machinery and equipment,C,28,Manufatura,Media-alta,IN Industria intensiva em inovacao,9 Manufaturas media-alta e alta,9 Manufaturas media-alta e alta,"GIC: IN (maquinas, eletricos, eletronicos, veiculos, outros transportes, CNAE 2.0 261-309; tradutor GIC)"
+87,"Motor vehicles, trailers and semi-trailers",C,29,Manufatura,Media-alta,IN Industria intensiva em inovacao,9 Manufaturas media-alta e alta,9 Manufaturas media-alta e alta,
+88,Other transport equipment,C,30,Manufatura,Media-alta,IN Industria intensiva em inovacao,9 Manufaturas media-alta e alta,9 Manufaturas media-alta e alta,"OCDE: mistura avioes (303, alta), navios (301, media) e o resto (media-alta); usado o nivel de 2 digitos"
+89,Repair and installation of machinery and equipment (service),C,33,Manufatura,Media,Servicos (fora; o GIC classifica bens),8 Manufaturas media,8 Manufaturas media,"Reparacao (divisao 33 da CNAE 2.0) e servico e nao tem produto NCM; nao aparece no tradutor GIC; junto com os servicos (peso < 0,1% do comercio). Na ISIC e manufatura, embora a GLORIA chame de servico"
+90,Computers; electronic products; optical and precision instruments,C,26,Manufatura,Alta,IN Industria intensiva em inovacao,9 Manufaturas media-alta e alta,9 Manufaturas media-alta e alta,
+91,Electrical equipment,C,27,Manufatura,Media-alta,IN Industria intensiva em inovacao,9 Manufaturas media-alta e alta,9 Manufaturas media-alta e alta,
+92,Furniture and other manufacturing n.e.c,C,31-32,Manufatura,Media,IT Industria intensiva em trabalho,8 Manufaturas media,8 Manufaturas media,"GIC: IT (moveis e diversos, CNAE 2.0 310-329; instrumentos medicos, 325, sao IN; tradutor GIC); OCDE: moveis (31) e outras (32) juntos, media"
+93,"Electric power generation, transmission and distribution",D,35,Servicos,Baixa,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),"Servicos fora do GIC (no tradutor, ""outros nao manufaturados""; tradutor GIC)"
+94,Distribution of gaseous fuels through mains,D,35,Servicos,Baixa,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+95,"Water collection, treatment and supply; sewerage",E,36-37,Servicos,Baixa,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+96,"Waste collection, treatment, and disposal",E,38,Servicos,Baixa,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+97,Materials recovery,E,38-39,Servicos,Baixa,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+98,Building construction,F,41,Servicos,Baixa,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+99,Civil engineering construction,F,42-43,Servicos,Baixa,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+100,Wholesale and retail trade; repair of motor vehicles and motorcycles,G,45-47,Servicos,Baixa,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+101,Road transport,H,49,Servicos,Baixa,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+102,Rail transport,H,49,Servicos,Baixa,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+103,Transport via pipeline,H,49,Servicos,Baixa,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+104,Water transport,H,50,Servicos,Baixa,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+105,Air transport,H,51,Servicos,Baixa,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+106,Services to transport,H,52,Servicos,Baixa,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+107,Postal and courier services,H,53,Servicos,Baixa,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+108,Hospitality,I,55-56,Servicos,Baixa,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+109,Publishing,J,58,Servicos,Media-alta,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),"OCDE: edicao (58) media-alta no nivel de 2 digitos; software alta, livros media-baixa"
+110,Telecommunications,J,61,Servicos,Media-baixa,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+111,Information services,J,62-63,Servicos,Media-alta,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+112,Finance and insurance,K,64-66,Servicos,Baixa,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+113,Property and real estate,L,68,Servicos,Baixa,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+114,"Professional, scientific and technical services",M,69-75,Servicos,Media-baixa,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),"OCDE: 69-75 inclui P&D (72, alta); usado 69-75X (media-baixa)"
+115,Administrative services,N,77-82,Servicos,Baixa,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+116,Government; social security; defence; public order,O,84,Servicos,Nao classificado (setor publico),Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+117,Education,P,85,Servicos,Nao classificado (setor publico),Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+118,Human health and social work activities,Q,86-88,Servicos,Nao classificado (setor publico),Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+119,"Arts, entertainment and recreation",R,90-93,Servicos,Baixa,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),
+120,Other services,S-T,94-98,Servicos,Baixa,Servicos (fora; o GIC classifica bens),10 Servicos (inclui utilidades e construcao),10 Servicos (inclui utilidades e construcao),

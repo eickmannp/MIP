@@ -1,42 +1,34 @@
 # ============================================================
 # 01_load_data.R
-# EEMRIO EU–Mercosur — GLORIA 059, year 2019
-# Loads matrices and labels, checks dimensions and balance,
-# and defines the country groups.
-# Monetary unit: thousand current US$, basic prices.
+# EEMRIO EU-Mercosur, GLORIA v059, 2019
+# Reads the tables, checks them, defines the country groups and
+# computes gross exports by destination.
+# Money: thousand current US$, basic prices.
 # ============================================================
 
-
-# ---- 0. Packages and paths -------------------------------------
-# install.packages(c("aws.s3", "data.table", "readxl"))   # once
 library(aws.s3)
 library(data.table)
 library(readxl)
-
-Sys.setenv(
-  AWS_S3_ENDPOINT = "minio.lab.sspcloud.fr",
-  AWS_ACCESS_KEY_ID = "P1JABSTKC4AMMQ3SR2RU",
-  AWS_SECRET_ACCESS_KEY = "Dwmy90qMEHk1Sn1GoeqF4PsFbjIS7UBd6L5jySak",
-  AWS_SESSION_TOKEN = "eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJhY2Nlc3NLZXkiOiJQMUpBQlNUS0M0QU1NUTNTUjJSVSIsImF1ZCI6Im1pbmlvLWRhdGFub2RlIiwiYXV0aF90aW1lIjoxNzk0ODY0OTExLCJhenAiOiJvbnl4aWEiLCJlbWFpbCI6InRhdXNjaGxAYWZkLmZyIiwiZW1haWxfdmVyaWZpZWQiOnRydWUsImV4cCI6MTc5NjY3NTEwMSwiZmFtaWx5X25hbWUiOiJUYXVzY2giLCJnaXZlbl9uYW1lIjoiTHVjYSIsImdyb3VwcyI6WyJVU0VSX09OWVhJQSIsImVzdGVlbSJdLCJpYXQiOjE3OTYwNzAyOTksImlzcyI6Imh0dHBzOi8vYXV0aC5sYWIuc3NwY2xvdWQuZnIvYXV0aC9yZWFsbXMvc3NwY2xvdWQiLCJqdGkiOiJvbnJ0cnQ6ZjEzOGViZWUtMjAzOS1lODY2LTkxNDctMWZmOTFhMWIyNGEwIiwibG9jYWxlIjoiZnIiLCJuYW1lIjoiTHVjYSBUYXVzY2giLCJvbnl4aWEtdXNlcm5hbWUiOiJ0YXVzY2giLCJwb2xpY3kiOiJzdHNvbmx5LHN0c29ubHkyIiwicHJlZmVycmVkX3VzZXJuYW1lIjoidGF1c2NoIiwic2NvcGUiOiJvcGVuaWQgcHJvZmlsZSBlbWFpbCByZXNvdXJjZTptaW5pbyIsInNpZCI6ImE2NEVaU2JvVEFmdjdEX1Rrc2d1c0JoeiIsInN1YiI6IjJhMDI0NGQwLWJlYTktNDBkOC1hNzczLWQ0ZDZlMjAwM2EwZSIsInR5cCI6IkJlYXJlciJ9.7-sbLGIgEUNemjb4BbtrEZS018Y9W2qWXOeqzAenYrrmhMQWpNW7Jtmfjr-YZr7QMAjh0w57RsEEy5v0J1CsAA"
-)
+# Credentials for the bucket come from the SSP Cloud RStudio service.
 
 bucket      <- "projet-esteem"
 io.path     <- "Gloria/matrices/059/global/2019/"
 labels.path <- "Gloria/matrices/059/labels/"
+out.path    <- "~/work/results/"
 
 
-# ---- 1. Reading ------------------------------------------------
-# All files in the 059 folder are CSV despite the ".rds" extension (checked 23/11).
-read_s3 <- function(path) {
-  s3read_using(FUN = data.table::fread, encoding = "UTF-8",
-               object = path, bucket = bucket, opts = list("region" = ""))
+# ---- 1. Read ---------------------------------------------------
+# The files in the 059 folder end in ".rds" but are CSV, so fread.
+read_s3 <- function(file) {
+  s3read_using(FUN = fread, encoding = "UTF-8", object = file,
+               bucket = bucket, opts = list("region" = ""))
 }
 
 IO <- as.matrix(read_s3(paste0(io.path, "IO_2019.rds")))   # intermediate use
 FD <- as.matrix(read_s3(paste0(io.path, "FD_2019.rds")))   # final demand
 VA <- as.matrix(read_s3(paste0(io.path, "VA_2019.rds")))   # value added
 QT <- as.matrix(read_s3(paste0(io.path, "QT_2019.rds")))   # satellite accounts
-X  <- as.vector(as.matrix(read_s3(paste0(io.path, "x_2019.rds"))))  # GLORIA output: used as x in 02
+x  <- as.vector(as.matrix(read_s3(paste0(io.path, "x_2019.rds"))))   # total output
 
 labels <- list()
 for (l in c("IO", "FD", "VA", "QT")) {
@@ -46,32 +38,25 @@ regions <- s3read_using(FUN = read_excel, sheet = "Regions",
                         object = paste0(labels.path, "GLORIA_ReadMe_059a.xlsx"),
                         bucket = bucket, opts = list("region" = ""))
 
-sectors <- unique(labels$IO[, 3])   # 120 sectors
-all.ctr <- unique(labels$IO[, 1])   # 164 regions, in matrix order
+sectors <- unique(labels$IO[, 3])   # 120
+all.ctr <- unique(labels$IO[, 1])   # 164, in matrix order
 n <- length(all.ctr) * length(sectors)
 
 
 # ---- 2. Checks -------------------------------------------------
-stopifnot(
-  identical(all.ctr, regions$Region_acronyms),   # same order as the official ReadMe
-  length(sectors) == 120,
-  length(all.ctr) == 164,
-  dim(IO) == c(n, n),
-  dim(FD) == c(n, 164 * 6),
-  dim(VA) == c(6, n),
-  dim(QT) == c(nrow(labels$QT), n),
-  length(X) == n
-)
+stopifnot(identical(all.ctr, regions$Region_acronyms),
+          length(sectors) == 120, length(all.ctr) == 164,
+          dim(IO) == c(n, n), dim(FD) == c(n, 164 * 6), dim(VA) == c(6, n),
+          dim(QT) == c(nrow(labels$QT), n), length(x) == n)
 
-# Balance: total output from the use side (row sums, x_row) and from the
-# input side (column sums, x_col)
+# Output from the uses side (rows) and from the inputs side (columns)
 x_row <- rowSums(IO) + rowSums(FD)
 x_col <- colSums(IO) + colSums(VA)
 
-# x_row must match the official output (rounding differences only)
-stopifnot(quantile(abs(x_row - X) / pmax(X, 1), 0.99) < 1e-3)
+# GLORIA's x is the uses side (differences are rounding only)
+stopifnot(quantile(abs(x_row - x) / pmax(x, 1), 0.99) < 1e-3)
 
-# Input side: known imbalance (18/11: 0.03% / 2.9% / 50%)
+# The two sides do not match everywhere (median 0.03%, p90 2.9%, p99 50%)
 quantile(abs(x_row - x_col) / pmax(x_row, 1), c(0.5, 0.9, 0.99))
 
 
@@ -80,33 +65,39 @@ mercosur <- c("ARG", "BRA", "PRY", "URY")
 eu27 <- c("AUT", "BEL", "BGR", "CYP", "CZE", "DEU", "DNK", "ESP", "EST",
           "FIN", "FRA", "GRC", "HRV", "HUN", "IRL", "ITA", "LTU", "LUX",
           "LVA", "MLT", "NLD", "POL", "PRT", "ROU", "SVK", "SVN", "SWE")
+stopifnot(c(mercosur, eu27, "CHN", "USA") %in% all.ctr)
 
-groups <- list(EU = eu27, Mercosur = mercosur, China = "CHN", USA = "USA")
-stopifnot(all(unlist(groups) %in% all.ctr), !anyDuplicated(unlist(groups)))
+group <- setNames(rep("Rest", length(all.ctr)), all.ctr)   # group of each country
+group[eu27]     <- "EU"
+group[mercosur] <- "Mercosur"
+group["CHN"]    <- "China"
+group["USA"]    <- "USA"
 
-group_of <- function(ctr) {
-  g <- rep("Rest", length(ctr))
-  for (k in names(groups)) g[ctr %in% groups[[k]]] <- k
-  g
-}
-group_IO <- group_of(labels$IO[, 1])   # rows and columns of IO, A, L; columns of QT and VA
-group_FD <- group_of(labels$FD[, 1])   # columns of FD
-
-table(group_IO) / 120   # China 1, EU 27, Mercosur 4, Rest 131, USA 1
+group_IO <- unname(group[labels$IO[, 1]])   # rows and columns of IO, A, L
+group_FD <- unname(group[labels$FD[, 1]])   # columns of FD
+table(group_IO) / 120                      # number of countries per group
 
 
-# ---- 4. Gross exports by destination group ------------------------
-# Needed for the composition by exporting sector and for Part B
-# (q L e, exports as exogenous demand; Magacho, Espagne & Godin 2024).
-# Computed here, from the original flows, because script 02 removes IO.
-# exp_dest[i, g]: sales of region-sector i to group g, intermediate + final.
-grp  <- c("EU", "Mercosur", "China", "USA", "Rest")
-S_IO <- sapply(grp, function(g) as.numeric(group_IO == g))   # 19,680 x 5
-S_FD <- sapply(grp, function(g) as.numeric(group_FD == g))   #    984 x 5
-exp_dest <- IO %*% S_IO + FD %*% S_FD                        # 19,680 x 5
-stopifnot(max(abs(rowSums(exp_dest) - x_row) / pmax(x_row, 1)) < 1e-8)
+# ---- 4. Gross exports --------------------------------------------
+# Sales of each country-sector to each country, intermediate + final.
+# S_IO and S_FD are 0/1 matrices that add up the buyers by country.
+S_IO <- sapply(all.ctr, function(cc) as.numeric(labels$IO[, 1] == cc))   # 19,680 x 164
+S_FD <- sapply(all.ctr, function(cc) as.numeric(labels$FD[, 1] == cc))   #    984 x 164
+sales <- IO %*% S_IO + FD %*% S_FD                                       # 19,680 x 164
+stopifnot(abs(rowSums(sales) - x_row) <= 1e-8 * pmax(x_row, 1))
 
-# Bilateral gross exports by sector (the e of q L e)
-e_ME <- exp_dest[, "EU"]       * (group_IO == "Mercosur")   # Mercosur -> EU
-e_EM <- exp_dest[, "Mercosur"] * (group_IO == "EU")         # EU -> Mercosur
-c(Mercosur_to_EU = sum(e_ME), EU_to_Mercosur = sum(e_EM)) / 1e6   # billion US$
+# Exports to all other countries (sales minus sales inside the own country)
+own <- rep(seq_along(all.ctr), each = 120)   # column of each row's own country
+exports <- x_row - sales[cbind(1:n, own)]
+
+# Sales by group of destination, and the two bilateral export vectors
+exp_dest <- sapply(c("EU", "Mercosur", "China", "USA", "Rest"),
+                   function(g) rowSums(sales[, group == g, drop = FALSE]))
+ex_ME <- exp_dest[, "EU"]       * (group_IO == "Mercosur")   # Mercosur -> EU
+ex_EM <- exp_dest[, "Mercosur"] * (group_IO == "EU")         # EU -> Mercosur
+c(Mercosur_to_EU = sum(ex_ME), EU_to_Mercosur = sum(ex_EM)) / 1e6   # billion US$
+
+dir.create(out.path, showWarnings = FALSE)
+saveRDS(list(exp_dest = exp_dest, exports = exports),
+        paste0(out.path, "01_trade_2019.rds"))
+rm(sales, S_IO, S_FD); gc()

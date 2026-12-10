@@ -1,52 +1,30 @@
 # ============================================================
 # 04_classification_decomposition.R
-# Part A, steps 7-8 of the plan:
-#   1. sector classifications (codigo/classificacao_setores_proposta.csv):
-#      OECD-based decomposition groups (Kaio, main), the same with
-#      agriculture + agro-industry merged (variant), GIC groups (Marta,
-#      provisional mapping)
-#   2. composition of bilateral exports by group: gross exports, VA and
-#      resources embodied (own bloc, rule A)
-#   3. decomposition of the gap in VA per unit of resource (H3):
-#      composition effect + within-group effect (midpoint shift-share);
-#      3b. the same with the 120 sectors, and where the within effect comes from;
-#      3c. the three sectors that mix GIC groups (51, 70, 89): weight and robustness
-#   4. foreign inputs in bilateral exports (Marta's version): imported
-#      intermediates embodied in exports, direct and indirect, by origin
-#      (vertical specialisation, as in Costa, Castilho & Anyul 2017);
-#      4b. revealed comparative advantage (VCR) and contribution to the
-#      balance (CS), by GIC group and by decomposition group
-#   5. save (~/work/results/)
-#
-# Blocks 1-3 only need the results of script 03 (read from disk).
-# Block 4 needs labels, sectors, group_IO (script 01), e_ME, e_EM
-# (script 01, block 4) and A (script 02, or readRDS); 4b also x, x_row,
-# FD and exp_dest (script 01).
-# Money: thousand US$, 2019, basic prices.
+# 1. sector groups, 2. composition of bilateral exports,
+# 3. decomposition of the gap in VA per unit of resource (H3),
+# 4. imported inputs in bilateral exports, 5. VCR and contribution to
+# the trade balance (Marta's version).
+# Blocks 1-3 need only the saved results of 03; blocks 4-5 need the
+# objects of 01 and 02 in memory (A, labels, group_IO, ex_ME, ex_EM,
+# exp_dest, exports).
 # ============================================================
 
-
-# ---- 0. Inputs -------------------------------------------------
 out.path   <- "~/work/results/"
-class.path <- "~/work/MIP/codigo/classificacao_setores_proposta.csv"   # adjust if needed
-stopifnot(file.exists(class.path))
+class.path <- "~/work/MIP/classificacao_setores_proposta.csv"
 
 res03 <- readRDS(paste0(out.path, "03_results_2019.rds"))
-exp_M <- res03$exp_M          # Mercosur sectors exporting to the EU (480 rows)
-exp_E <- res03$exp_E          # EU sectors exporting to the Mercosur (3,240 rows)
+exp_M <- res03$exp_M          # Mercosur sectors selling to the EU
+exp_E <- res03$exp_E          # EU sectors selling to the Mercosur
 
 cls <- read.csv(class.path, stringsAsFactors = FALSE, encoding = "UTF-8")
 stopifnot(nrow(cls) == 120, cls$n == 1:120)
-if (exists("sectors")) stopifnot(identical(trimws(cls$sector), trimws(sectors)))   # same order as GLORIA
 
 
-# ---- 1. Classifications for each exporting sector ----------------
-# Each row of exp_M / exp_E is a country-sector; its sector name gives
-# the row of the classification table.
-schemes <- c(kaio      = "grupo_decomposicao",    # 10 groups (OECD-based)
-             kaio_agro = "grupo_variante_agro",   # agriculture + agro-industry merged
-             marta     = "gic_provisorio",        # GIC groups (provisional) + services
-             ocde      = "ocde")                  # OECD R&D intensity, 5 groups (+ not classified)
+# ---- 1. Sector groups ------------------------------------------
+schemes <- c(kaio      = "grupo_decomposicao",    # 10 groups (main, Kaio)
+             kaio_agro = "grupo_variante_agro",   # agriculture and agro-industry together
+             marta     = "gic_provisorio",        # GIC groups (main, Marta)
+             ocde      = "ocde")                  # OECD R&D intensity
 attach_groups <- function(d) {
   k <- match(d$sector, cls$sector)
   stopifnot(!anyNA(k))
@@ -55,142 +33,109 @@ attach_groups <- function(d) {
 }
 exp_M <- attach_groups(exp_M)
 exp_E <- attach_groups(exp_E)
-table(exp_M$g_kaio)                   # number of Mercosur country-sectors per group
 
 
-# ---- 2. Composition by group -------------------------------------
-# Shares of gross exports, own VA and own resource content, by group.
-resources <- c("mat_bio", "mat_met", "land_agri", "land_crop", "energy", "ghg", "ch4", "co2_fos",
-               "material")
-va <- "va_off_own"                    # official VA (plan 9, item 3); va_res_own as robustness
+# ---- 2. Composition by group -----------------------------------
+# Share of each group in gross exports, own VA and own resource content
+resources <- c("mat_bio", "mat_met", "land_agri", "land_crop", "energy",
+               "ghg", "ch4", "co2_fos", "material")
+va <- "va_off_own"
 
 composition <- function(d, scheme) {
-  g   <- d[[paste0("g_", scheme)]]
   cols <- c("exports", va, paste0(resources, "_own"))
-  tab <- rowsum(as.matrix(d[, cols]), g)
-  sweep(tab, 2, colSums(tab), "/")    # share of each group in each column
+  tab  <- rowsum(as.matrix(d[, cols]), d[[paste0("g_", scheme)]])
+  sweep(tab, 2, colSums(tab), "/")
 }
 comp_kaio <- list(M_to_EU = composition(exp_M, "kaio"), EU_to_M = composition(exp_E, "kaio"))
-show <- c("exports", va, "mat_bio_own", "mat_met_own", "land_agri_own", "energy_own", "ghg_own")
+show <- c("exports", va, "mat_bio_own", "mat_met_own", "land_agri_own", "energy_own")
 round(100 * comp_kaio$M_to_EU[, show], 1)
 round(100 * comp_kaio$EU_to_M[, show], 1)
 
 
-# ---- 3. Decomposition of the gap in VA per unit of resource (H3) --
-# For resource r, each bloc's ratio is R = VA / resource of its exports
-# to the other bloc = sum_g w_g * r_g, with
-#   w_g = share of group g in the resource embodied in the exports,
-#   r_g = VA / resource of group g.
-# Gap = R_EU - R_M = composition + within (midpoint weights, no residual):
-#   composition = sum_g (w_g^EU - w_g^M) * (r_g^EU + r_g^M) / 2
-#   within      = sum_g (w_g^EU + w_g^M) / 2 * (r_g^EU - r_g^M)
-# r_g is exact wherever the group has some resource. Groups with a very
-# small weight on one side (< tol x the largest weight) are flagged: their
-# r_g rests on a tiny denominator and can blow up the within effect (plan
-# 5.3, step 8: merge them with a neighbour group). If a group has no
-# resource at all on one side, r_g takes the other side's value; then the
-# VA of that group drops out and the residual is no longer zero (reported).
-decompose <- function(r, scheme, va_col = va, tol = 1e-3) {
+# ---- 3. Decomposition of the gap in VA per unit (H3) -------------
+# rho = VA / resource of each bloc's exports = sum_g w_g rho_g
+#   w_g:   share of group g in the resource embodied in the exports
+#   rho_g: VA per unit of resource in group g
+# rho_EU - rho_M = composition + within, with averages of the two blocs
+# (Johnson & Noguera 2012, eq. 13, p. 232):
+#   composition = sum_g (w_EU - w_M) * (rho_g_EU + rho_g_M) / 2
+#   within      = sum_g (w_EU + w_M) / 2 * (rho_g_EU - rho_g_M)
+decompose <- function(r, scheme, va_col = va) {
   agg <- function(d) {
     g <- d[[paste0("g_", scheme)]]
-    cbind(va = rowsum(d[[va_col]], g)[, 1], res = rowsum(d[[paste0(r, "_own")]], g)[, 1])
+    cbind(va = tapply(d[[va_col]], g, sum), res = tapply(d[[paste0(r, "_own")]], g, sum))
   }
   aM <- agg(exp_M); aE <- agg(exp_E)
   groups <- union(rownames(aM), rownames(aE))
-  get <- function(a, col) { v <- setNames(rep(0, length(groups)), groups); v[rownames(a)] <- a[, col]; v }
-  vaM <- get(aM, "va"); resM <- get(aM, "res")
-  vaE <- get(aE, "va"); resE <- get(aE, "res")
+  aM <- aM[match(groups, rownames(aM)), ]; aE <- aE[match(groups, rownames(aE)), ]
+  aM[is.na(aM)] <- 0; aE[is.na(aE)] <- 0          # group absent on one side
   
-  wM <- resM / sum(resM); wE <- resE / sum(resE)
-  flag <- wM < tol * max(wM) | wE < tol * max(wE)
-  rM <- ifelse(resM > 0, vaM / resM, NA)
-  rE <- ifelse(resE > 0, vaE / resE, NA)
-  rM[is.na(rM)] <- rE[is.na(rM)]; rE[is.na(rE)] <- rM[is.na(rE)]
-  rM[is.na(rM)] <- 0; rE[is.na(rE)] <- 0          # group with no resource on either side
+  wM <- aM[, "res"] / sum(aM[, "res"]); wE <- aE[, "res"] / sum(aE[, "res"])
+  rhoM <- ifelse(aM[, "res"] > 0, aM[, "va"] / aM[, "res"], NA)
+  rhoE <- ifelse(aE[, "res"] > 0, aE[, "va"] / aE[, "res"], NA)
+  rhoM[is.na(rhoM)] <- rhoE[is.na(rhoM)]; rhoE[is.na(rhoE)] <- rhoM[is.na(rhoE)]   # no resource on one side
+  rhoM[is.na(rhoM)] <- 0; rhoE[is.na(rhoE)] <- 0
   
-  R_M <- sum(vaM) / sum(resM); R_E <- sum(vaE) / sum(resE)
-  comp   <- (wE - wM) * (rE + rM) / 2
-  within <- (wE + wM) / 2 * (rE - rM)
-  by_group <- data.frame(group = groups, w_M = wM, w_EU = wE, r_M = rM, r_EU = rE,
-                         composition = comp, within = within, flagged = flag,
-                         row.names = NULL)
-  summary <- c(R_M = R_M, R_EU = R_E, gap = R_E - R_M,
-               composition = sum(comp), within = sum(within),
-               residual = (R_E - R_M) - sum(comp) - sum(within),
-               share_composition = sum(comp) / (R_E - R_M))
-  list(summary = summary, by_group = by_group)
+  comp   <- (wE - wM) * (rhoE + rhoM) / 2
+  within <- (wE + wM) / 2 * (rhoE - rhoM)
+  rho_M <- sum(aM[, "va"]) / sum(aM[, "res"]); rho_E <- sum(aE[, "va"]) / sum(aE[, "res"])
+  # tiny weight on one side: rho_g rests on an almost-zero denominator
+  small <- wM < 1e-3 * max(wM) | wE < 1e-3 * max(wE)
+  list(summary = c(rho_M = rho_M, rho_EU = rho_E, gap = rho_E - rho_M,
+                   composition = sum(comp), within = sum(within),
+                   residual = (rho_E - rho_M) - sum(comp) - sum(within),
+                   share_composition = sum(comp) / (rho_E - rho_M)),
+       by_group = data.frame(group = groups, w_M = wM, w_EU = wE, rho_g_M = rhoM, rho_g_EU = rhoE,
+                             composition = comp, within = within, small_weight = small,
+                             row.names = NULL))
 }
 
-# Main: Kaio groups, each resource
 dec_kaio <- lapply(resources, decompose, scheme = "kaio"); names(dec_kaio) <- resources
 dec_tab  <- t(sapply(dec_kaio, `[[`, "summary"))
-round(dec_tab, 4)                              # residual should be ~0 (see block 3 note)
-dec_tab[abs(dec_tab[, "residual"]) > 1e-8 * abs(dec_tab[, "gap"]), , drop = FALSE]   # resources with a residual
-sapply(dec_kaio, function(d) paste(d$by_group$group[d$by_group$flagged], collapse = "; "))   # flagged groups
-
-# Detail for one resource (biomass), to read group by group
+round(dec_tab, 3)                        # residual should be 0
 dec_kaio$mat_bio$by_group
 
-# Robustness: other groupings and residual VA
-share_comp <- sapply(c("kaio", "kaio_agro", "marta", "ocde"), function(s)
+# Robustness: other groupings, residual VA, and the 120 sectors as groups
+share_comp <- sapply(names(schemes), function(s)
   sapply(resources, function(r) decompose(r, s)$summary["share_composition"]))
 rownames(share_comp) <- resources
-round(share_comp, 3)                           # share of the gap explained by composition
 share_comp_res <- sapply(resources, function(r)
   decompose(r, "kaio", va_col = "va_res_own")$summary["share_composition"])
-round(share_comp_res, 3)                       # same, residual VA
-
-
-# -- 3b. Robustness: each of the 120 sectors as its own group ------
-# Upper bound for the composition effect at the detail GLORIA allows.
-# Sectors with an almost-zero weight on one side can inflate the within
-# effect (tiny denominators): read the flagged ones before trusting a
-# number (it happens for CH4, plan 5.6).
 exp_M$g_sector <- exp_M$sector; exp_E$g_sector <- exp_E$sector
 dec120 <- t(sapply(resources, function(r) decompose(r, "sector")$summary))
-round(dec120[, c("gap", "composition", "within", "residual", "share_composition")], 3)
+round(cbind(share_comp, va_res = share_comp_res, sectors_120 = dec120[, "share_composition"]), 3)
 
-# Where the within-sector effect comes from: the sectors with the largest
-# contribution, their weights on each side and their VA per unit of
-# resource (r_M, r_EU)
+# Where the within effect comes from (120 sectors)
 top_within <- function(r, n = 8) {
   b <- decompose(r, "sector")$by_group
   b$within_share <- b$within / sum(b$within)
-  b <- b[order(-abs(b$within)), ]
-  head(b[, c("group", "w_M", "w_EU", "r_M", "r_EU", "within", "within_share", "flagged")], n)
+  head(b[order(-abs(b$within)), c("group", "w_M", "w_EU", "rho_g_M", "rho_g_EU", "within_share", "small_weight")], n)
 }
 top_within("mat_bio")
 top_within("land_agri")
-top_within("mat_met")
-top_within("energy")
-top_within("ch4")
 
-# What each bloc sells inside the agro-industry group (billion US$)
-agro <- grep("^6 ", unique(exp_M$g_kaio), value = TRUE)
-round(sort(tapply(exp_M$exports[exp_M$g_kaio == agro], exp_M$sector[exp_M$g_kaio == agro], sum),
-           decreasing = TRUE) / 1e6, 2)
-round(sort(tapply(exp_E$exports[exp_E$g_kaio == agro], exp_E$sector[exp_E$g_kaio == agro], sum),
-           decreasing = TRUE) / 1e6, 2)
+# What each bloc sells inside agro-industry (billion US$)
+agro <- function(d) {
+  k <- grepl("^6 ", d$g_kaio)
+  round(sort(tapply(d$exports[k], d$sector[k], sum), decreasing = TRUE) / 1e6, 2)
+}
+agro(exp_M); agro(exp_E)
 
-# -- 3c. Robustness: the three GLORIA sectors that mix GIC groups ---
-# 51 sugar (CA) with cocoa and chocolate (IT); 70 soaps and cosmetics (IT),
-# paints (CI and IT), other chemicals (IT) and pesticides (IN); 89 repair
-# of machinery (not in the GIC lists). Each sits in the group of its
-# larger part (observacao column of the classification table). Two checks:
-# their weight in bilateral trade, and whether moving them changes the
-# share of the gap explained by composition (GIC groups).
+
+# -- 3b. The three GLORIA sectors that mix GIC groups ---------------
+# 51 sugar (CA) with cocoa and chocolate (IT); 70 soaps, paints and other
+# chemicals (IT) with pesticides (IN); 89 repair of machinery, a service
+# with no NCM product, kept with services. Weight in trade, and the
+# composition share if each is moved.
 doubt <- cls$sector[c(51, 70, 89)]
 w_doubt <- sapply(list(M_to_EU = exp_M, EU_to_M = exp_E), function(d)
-  sapply(doubt, function(s) c(exports = sum(d$exports[d$sector == s]) / sum(d$exports),
-                              va      = sum(d[[va]][d$sector == s])    / sum(d[[va]]))))
-rownames(w_doubt) <- paste(rep(c(51, 70, 89), each = 2), c("exports", "va"))
-round(100 * w_doubt, 2)               # % of bilateral exports and of own VA, each direction
+  sapply(doubt, function(s) sum(d$exports[d$sector == s]) / sum(d$exports)))
+round(100 * w_doubt, 2)                  # % of bilateral exports
 
-alt <- list(s51_IT = c("51" = "IT Industria tradicional"),
-            s70_IN = c("70" = "IN Industria inovativa"),
+alt <- list(s51_IT = c("51" = "IT Industria intensiva em trabalho"),
+            s70_IN = c("70" = "IN Industria intensiva em inovacao"),
             s70_CI = c("70" = "CI Commodities industriais"),
-            s89_IT = c("89" = "IT Industria tradicional"))
-alt$all <- c(alt$s51_IT, alt$s70_IN, alt$s89_IT)
+            s89_IN = c("89" = "IN Industria intensiva em inovacao"))
 stopifnot(unlist(alt) %in% cls$gic_provisorio)
 for (a in names(alt)) {
   g <- cls$gic_provisorio
@@ -201,48 +146,37 @@ for (a in names(alt)) {
 share_comp_gic <- sapply(c("marta", names(alt)), function(s)
   sapply(resources, function(r) decompose(r, s)$summary["share_composition"]))
 rownames(share_comp_gic) <- resources
-round(share_comp_gic, 3)              # first column = GIC as in the table
+round(share_comp_gic, 3)
 
 
-# ---- 4. Foreign inputs in bilateral exports (Marta's version) ------
-# Imported intermediates embodied in the exports of a bloc, by origin:
-#   direct   = inputs the exporting sector itself buys from outside the bloc
-#            = A[out, own] e
-#   total    = imported inputs bought anywhere in the bloc's chain
-#            = A[out, own] L_D e,  with L_D = (I - A[own, own])^-1
+# ---- 4. Imported inputs in bilateral exports ----------------------
+# Vertical specialisation with the bloc as the domestic economy
+# (Costa, Castilho & Anyul 2017): EV = s'M (I - A_D)^-1 ex / s'ex
+#   direct   = A[out, own] ex       inputs the exporting sector buys abroad
+#   total    = A[out, own] L_D ex   imported inputs anywhere in the bloc's chain
 #   indirect = total - direct
-# total / exports = vertical specialisation (Costa, Castilho & Anyul 2017:
-# EV = s'M (I - A^D)^-1 e / s'e), with the bloc as "domestic economy".
-# Imports are valued in full (gross), so they include VA that originally
-# came from the exporting bloc itself (reported as its own origin group).
-vs <- function(own, e, label) {
-  out <- setdiff(seq_along(e), own)
-  LD  <- solve(diag(length(own)) - A[own, own])
-  e_o <- e[own]
-  dir <- as.vector(A[out, own] %*% e_o)                 # by foreign country-sector
-  totv <- as.vector(A[out, own] %*% (LD %*% e_o))
-  origin <- group_IO[out]
-  by_origin <- rbind(direct = tapply(dir, origin, sum), total = tapply(totv, origin, sum))
-  by_origin <- rbind(by_origin, indirect = by_origin["total", ] - by_origin["direct", ])
-  # by exporting sector (multipliers x exports), for the group tables
-  m_dir <- colSums(A[out, own])                          # direct imported inputs per $ of output
-  m_tot <- as.vector(m_dir %*% LD)                       # total, per $ of final output of the bloc
-  sec <- data.frame(ctr = labels$IO[own, 1], sector = labels$IO[own, 3], exports = e_o,
-                    imp_direct = m_dir * e_o, imp_total = m_tot * e_o)
-  stopifnot(abs(sum(sec$imp_total) - sum(totv)) < 1e-6 * sum(totv))
-  cat(label, ": exports", round(sum(e_o) / 1e6, 1), "bn US$; imported inputs",
-      round(100 * sum(totv) / sum(e_o), 1), "% (direct", round(100 * sum(dir) / sum(e_o), 1), "%)\n")
-  list(by_origin = by_origin, by_sector = sec)
-}
 merc <- which(group_IO == "Mercosur"); eu <- which(group_IO == "EU")
-vs_M <- vs(merc, e_ME, "Mercosur -> EU")
-vs_E <- vs(eu,   e_EM, "EU -> Mercosur")
-gc()
-
-round(vs_M$by_origin / 1e6, 2)       # billion US$, by origin group
+vs <- function(own, ex) {
+  out <- setdiff(seq_along(ex), own)
+  LD  <- solve(diag(length(own)) - A[own, own])     # domestic Leontief inverse of the bloc
+  m_dir <- colSums(A[out, own])                     # imported inputs per $ of output
+  m_tot <- as.vector(m_dir %*% LD)
+  dir <- as.vector(A[out, own] %*% ex[own])
+  tot <- as.vector(A[out, own] %*% (LD %*% ex[own]))
+  by_origin <- rbind(direct = tapply(dir, group_IO[out], sum),
+                     total  = tapply(tot, group_IO[out], sum))
+  list(by_origin = rbind(by_origin, indirect = by_origin["total", ] - by_origin["direct", ]),
+       by_sector = data.frame(ctr = labels$IO[own, 1], sector = labels$IO[own, 3],
+                              exports = ex[own], imp_direct = m_dir * ex[own],
+                              imp_total = m_tot * ex[own]))
+}
+vs_M <- vs(merc, ex_ME)
+vs_E <- vs(eu,   ex_EM)
+share <- function(v) 100 * colSums(v$by_sector[, c("imp_direct", "imp_total")]) / sum(v$by_sector$exports)
+rbind(M_to_EU = share(vs_M), EU_to_M = share(vs_E))     # % of exports
+round(vs_M$by_origin / 1e6, 2)                            # billion US$, by origin
 round(vs_E$by_origin / 1e6, 2)
 
-# By GIC group (Marta) and by OECD group: share of imported inputs in exports
 vs_by_group <- function(v, scheme) {
   d <- attach_groups(v$by_sector)
   tab <- rowsum(as.matrix(d[, c("exports", "imp_direct", "imp_total")]), d[[paste0("g_", scheme)]])
@@ -253,74 +187,43 @@ vs_by_group <- function(v, scheme) {
 round(vs_by_group(vs_M, "marta"), 1)
 round(vs_by_group(vs_E, "marta"), 1)
 
-# Comparison with the MRIO measure of script 03 (VA from third countries,
-# global L): same order of magnitude expected, not the same number
-c(MRIO_third_VA_M_to_EU = sum(exp_M$va_off_third) / sum(exp_M$exports),
-  VS_total_M_to_EU      = sum(vs_M$by_sector$imp_total) / sum(vs_M$by_sector$exports))
 
-
-# ---- 4b. Revealed comparative advantage and contribution to the balance --
-# Trade indicators of class 6 (Marta's version), with GLORIA's gross trade
-# flows (goods and services, basic prices), by GIC group and by the 10
-# decomposition groups. Formulas: Holland & Xavier (2005, Annex 1, p. 104-105).
-#   VCR_k = (X_ik / X_i) / (X_wk / X_w)            (Balassa)
+# ---- 5. VCR and contribution to the trade balance ----------------
+# Holland & Xavier (2005, Annex 1, p. 104-105):
+#   VCR_k = (X_ik / X_i) / (X_wk / X_w)                       (Balassa)
 #   CS_k  = S1 - S2, S1 = 100 (X_k - M_k) / [(X + M) / 2],
 #                    S2 = 100 (X - M) / [(X + M) / 2] * (X_k + M_k) / (X + M)
-# Holland & Xavier multiply CS by 1000 / GDP (Lafay); left out here: it
-# changes the scale, not the sign or the ranking. CS sums to zero over k.
-# Needs labels, x_row, FD, exp_dest, group_IO (script 01), A (script 02).
-if (!exists("exp_dest")) exp_dest <- readRDS(paste0(out.path, "exp_dest_2019.rds"))   # saved by 02
-if (!exists("x_row")) x_row <- x      # GLORIA's x differs from x_row by ~0.001% (rounding)
-ctr    <- labels$IO[, 1]
-fd_ctr <- labels$FD[, 1]
-dom <- numeric(length(ctr))           # sales inside the producing country
-for (cc in unique(ctr)) {
-  i <- which(ctr == cc)
-  dom[i] <- as.vector(A[i, i] %*% x[i]) + rowSums(FD[i, fd_ctr == cc, drop = FALSE])
-}
-x_extra <- x_row - dom                # exports to other countries, each country-sector
-stopifnot(min(x_extra) > -1e-6 * max(x_row))
+# CS without the factor 1000 / GDP (scale only). CS sums to zero over k.
+# exp_dest and exports come from 01 (in memory, or in 01_trade_2019.rds)
+X_M    <- rowSums(exp_dest[, colnames(exp_dest) != "Mercosur"]) * (group_IO == "Mercosur")
+X_E    <- rowSums(exp_dest[, colnames(exp_dest) != "EU"]) * (group_IO == "EU")
+eu_imp <- exp_dest[, "EU"] * (group_IO != "EU")   # what the EU buys from outside the EU
 
-grp5 <- colnames(exp_dest)
-extra_bloc <- function(b) rowSums(exp_dest[, setdiff(grp5, b), drop = FALSE]) * (group_IO == b)
-X_M <- extra_bloc("Mercosur")         # Mercosur exports outside the Mercosur
-X_E <- extra_bloc("EU")
-eu_imp <- exp_dest[, "EU"] * (group_IO != "EU")   # what the EU buys from outside, by supplier
-
-g_of <- function(scheme) cls[[schemes[scheme]]][match(labels$IO[, 3], cls$sector)]
-by_g <- function(v, scheme) tapply(v, g_of(scheme), sum)
-vcr <- function(num, ref, scheme) { a <- by_g(num, scheme); b <- by_g(ref, scheme)
+by_g <- function(v, scheme) tapply(v, cls[[schemes[scheme]]][match(labels$IO[, 3], cls$sector)], sum)
+vcr  <- function(num, ref, scheme) { a <- by_g(num, scheme); b <- by_g(ref, scheme)
 (a / sum(a)) / (b / sum(b)) }
 cs <- function(Xv, Mv, scheme) {
   Xk <- by_g(Xv, scheme); Mk <- by_g(Mv, scheme); X <- sum(Xk); M <- sum(Mk)
-  S1 <- 100 * (Xk - Mk) / ((X + M) / 2)
-  S2 <- 100 * (X - M) / ((X + M) / 2) * (Xk + Mk) / (X + M)
-  S1 - S2
+  100 * (Xk - Mk) / ((X + M) / 2) - 100 * (X - M) / ((X + M) / 2) * (Xk + Mk) / (X + M)
 }
 trade_ind <- function(scheme) {
-  out <- cbind(share_M_to_EU  = 100 * by_g(e_ME, scheme) / sum(e_ME),
-               share_EU_to_M  = 100 * by_g(e_EM, scheme) / sum(e_EM),
-               VCR_M_world    = vcr(X_M,  x_extra, scheme),   # Mercosur in world exports
-               VCR_EU_world   = vcr(X_E,  x_extra, scheme),
-               VCR_M_EUmarket = vcr(e_ME, eu_imp,  scheme),   # Mercosur among the EU's suppliers
-               CS_M_vs_EU     = cs(e_ME, e_EM, scheme))       # Mercosur's bilateral balance with the EU
+  out <- cbind(share_M_to_EU  = 100 * by_g(ex_ME, scheme) / sum(ex_ME),
+               share_EU_to_M  = 100 * by_g(ex_EM, scheme) / sum(ex_EM),
+               VCR_M_world    = vcr(X_M,  exports, scheme),   # Mercosur in world exports
+               VCR_EU_world   = vcr(X_E,  exports, scheme),
+               VCR_M_EUmarket = vcr(ex_ME, eu_imp, scheme),          # Mercosur among the EU's suppliers
+               CS_M_vs_EU     = cs(ex_ME, ex_EM, scheme))             # Mercosur's balance with the EU
   stopifnot(abs(sum(out[, "CS_M_vs_EU"])) < 1e-8)
   out
 }
-trade_gic  <- trade_ind("marta")
-trade_kaio <- trade_ind("kaio")
-round(trade_gic, 2)
-round(trade_kaio, 2)
+trade_gic  <- trade_ind("marta");  round(trade_gic, 2)
+trade_kaio <- trade_ind("kaio");   round(trade_kaio, 2)
 
 
-# ---- 5. Save -----------------------------------------------------
+# ---- 6. Save ---------------------------------------------------
 saveRDS(list(composition = comp_kaio, dec_kaio = dec_kaio, dec_tab = dec_tab,
              share_comp = share_comp, share_comp_res = share_comp_res, dec120 = dec120,
              w_doubt = w_doubt, share_comp_gic = share_comp_gic,
-             trade_gic = trade_gic, trade_kaio = trade_kaio,
-             vs_M = vs_M, vs_E = vs_E),
+             vs_M = vs_M, vs_E = vs_E, trade_gic = trade_gic, trade_kaio = trade_kaio),
         paste0(out.path, "04_results_2019.rds"))
-write.csv(dec_tab, paste0(out.path, "04_decomposition_kaio_2019.csv"))
-write.csv(do.call(rbind, lapply(names(dec_kaio), function(r)
-  cbind(resource = r, dec_kaio[[r]]$by_group))),
-  paste0(out.path, "04_decomposition_by_group_2019.csv"), row.names = FALSE)
+write.csv(dec_tab, paste0(out.path, "04_decomposition_2019.csv"))
